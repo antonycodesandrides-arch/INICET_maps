@@ -1,0 +1,3071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>INI-CET Master Clinical Web v3.0</title>
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & RESET (100% OFFLINE VANILLA CSS)
+       ========================================================================= */
+    :root {
+      --bg-canvas: #0b1120;
+      --bg-surface: #0f172a;
+      --bg-elevated: #1e293b;
+      --bg-hover: #273549;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.30);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --c-symptom: #f59e0b;
+      --c-symptom-fill: #451a03;
+      --c-symptom-bg: rgba(245, 158, 11, 0.16);
+      --c-symptom-border: rgba(245, 158, 11, 0.55);
+
+      --c-condition: #06b6d4;
+      --c-condition-fill: #083344;
+      --c-condition-bg: rgba(6, 182, 212, 0.16);
+      --c-condition-border: rgba(6, 182, 212, 0.55);
+
+      --c-trap: #fb7185;
+      --c-trap-bg: rgba(251, 113, 133, 0.16);
+      --c-trap-border: rgba(251, 113, 133, 0.55);
+
+      --c-emerald: #10b981;
+      --c-emerald-bg: rgba(16, 185, 129, 0.16);
+      --c-emerald-border: rgba(16, 185, 129, 0.5);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+      --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.68);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body { display: flex; flex-direction: column; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* =========================================================================
+       2. COMPACT 48PX TOP HEADER BAR
+       ========================================================================= */
+    .top-header {
+      flex-shrink: 0;
+      min-height: 48px;
+      z-index: 35;
+      background: rgba(15, 23, 42, 0.96);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 6px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .header-left, .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 7px; }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: linear-gradient(135deg, #f59e0b, #06b6d4);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 11px; color: #0b1120; flex-shrink: 0;
+    }
+    .brand-title { font-size: 13.5px; font-weight: 800; color: #fff; white-space: nowrap; }
+
+    .sys-tabs, .depth-group {
+      display: inline-flex; align-items: center; gap: 2px;
+      background: var(--bg-canvas); padding: 2px;
+      border-radius: 9px; border: 1px solid var(--border-subtle);
+    }
+    .sys-tab, .depth-pill {
+      padding: 4px 10px; min-height: 28px; border-radius: 7px;
+      font-size: 11.5px; font-weight: 800; color: var(--text-muted); transition: all 0.14s ease;
+    }
+    .sys-tab:hover, .depth-pill:hover { color: #fff; }
+    .sys-tab.active { background: #0891b2; color: #fff; box-shadow: 0 2px 8px rgba(6, 182, 212, 0.35); }
+    .depth-pill.active { background: #4f46e5; color: #fff; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 0 10px; min-height: 32px; border-radius: 9px;
+      font-size: 11.5px; font-weight: 700; border: 1px solid var(--border-strong);
+      background: var(--bg-elevated); color: var(--text-secondary);
+      transition: all 0.14s ease; white-space: nowrap;
+    }
+    .btn:hover { background: var(--bg-hover); color: #fff; }
+    .btn:active { transform: scale(0.97); }
+    .btn-add { background: linear-gradient(135deg, #4f46e5, #0891b2); border-color: #38bdf8; color: #fff; }
+    .btn-rose { background: var(--c-trap-bg); border-color: var(--c-trap-border); color: #fda4af; }
+    .btn-primary { background: #0891b2; border-color: #22d3ee; color: #fff; }
+    .btn-emerald { background: #059669; border-color: #10b981; color: #fff; }
+    .btn-recall.active { background: rgba(245, 158, 11, 0.22); border-color: rgba(245, 158, 11, 0.6); color: #fcd34d; }
+    .recall-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
+    .btn-recall.active .recall-dot { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
+
+    /* =========================================================================
+       3. 2-PANE SPLIT WORKSPACE (>= 72% CANVAS | 28% RIGHT COLUMN)
+       ========================================================================= */
+    .workspace {
+      flex: 1;
+      display: flex;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Left Main Canvas: 72% width, 100% remaining height, ZERO bottom panels */
+    .canvas-pane {
+      flex: 1 1 72%;
+      min-width: 0;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+      background-size: 24px 24px;
+      user-select: none;
+    }
+
+    #graph-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    #graph-svg:active { cursor: grabbing; }
+    #graph-svg.sweep-cursor { cursor: crosshair; }
+
+    /* Subtle sidebar collapse/expand edge button */
+    .sidebar-toggle-btn {
+      position: absolute;
+      top: 50%;
+      right: 0;
+      transform: translateY(-50%);
+      z-index: 22;
+      width: 22px;
+      height: 54px;
+      border-radius: 10px 0 0 10px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border-strong);
+      border-right: none;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: -4px 0 14px rgba(0, 0, 0, 0.35);
+    }
+    .sidebar-toggle-btn:hover { background: var(--bg-elevated); color: #fff; }
+
+    /* Right Side Column: 28% width, 100% remaining height */
+    .side-column {
+      flex: 0 0 28%;
+      min-width: 315px;
+      max-width: 460px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border-strong);
+      overflow: hidden;
+      transition: flex-basis 0.2s ease;
+    }
+
+    .workspace.sidebar-collapsed .side-column {
+      display: none;
+    }
+
+    /* Portrait iPad / Mobile (< 900px): 70vh Canvas on Top + 30% Drawer on Bottom */
+    .mobile-expand-btn { display: none; }
+
+    @media (max-width: 899px) {
+      .workspace { flex-direction: column; }
+      .canvas-pane {
+        flex: 0 0 70vh;
+        height: 70vh;
+        width: 100%;
+      }
+      .side-column {
+        flex: 1 1 30%;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        height: auto;
+        border-left: none;
+        border-top: 1px solid var(--border-strong);
+      }
+      .workspace.mobile-expanded .canvas-pane {
+        flex: 0 0 36vh;
+        height: 36vh;
+      }
+      .workspace.mobile-expanded .side-column {
+        flex: 1 1 64%;
+      }
+      .sidebar-toggle-btn { display: none; }
+      .mobile-expand-btn { display: inline-flex; }
+    }
+
+    /* =========================================================================
+       4. FLOATING CANVAS OVERLAYS (TOP-LEFT FILTER/TRAIL, HOVER BADGE, BOTTOM-RIGHT TOOLS)
+       ========================================================================= */
+    .canvas-top-overlay {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 14px;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .overlay-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 4px 8px;
+      max-width: fit-content;
+    }
+
+    .cluster-chip {
+      padding: 3px 9px; border-radius: var(--radius-full);
+      font-size: 11px; font-weight: 700;
+      background: rgba(30, 41, 59, 0.85); color: var(--text-secondary);
+      border: 1px solid var(--border-subtle); white-space: nowrap;
+    }
+    .cluster-chip.active { background: #0891b2; border-color: #22d3ee; color: #fff; }
+
+    .crumb-prefix { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
+    .crumb-chip {
+      padding: 2px 8px; border-radius: var(--radius-full);
+      font-size: 10.5px; font-weight: 700; white-space: nowrap;
+    }
+    .crumb-chip.symptom { background: var(--c-symptom-bg); border: 1px solid var(--c-symptom-border); color: #fcd34d; }
+    .crumb-chip.condition { background: var(--c-condition-bg); border: 1px solid var(--c-condition-border); color: #67e8f9; }
+
+    /* Compact Legend at bottom-left of canvas */
+    .legend-float {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 14;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .leg-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c-symptom-fill); border: 2px solid var(--c-symptom); }
+    .leg-sq { width: 9px; height: 9px; border-radius: 2px; background: var(--c-condition-fill); border: 2px solid var(--c-condition); }
+    .leg-dash { width: 13px; height: 0; border-top: 2px dashed var(--c-trap); }
+    .leg-done { width: 9px; height: 9px; border-radius: 50%; background: var(--c-emerald); }
+
+    @media (max-width: 640px) { .legend-float { display: none; } }
+
+    /* Floating Compact Controls in Bottom-Right of Canvas */
+    .canvas-controls {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 16;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ctrl-btn {
+      min-width: 38px;
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border-strong);
+      color: #f8fafc;
+      font-size: 14px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+    }
+    .ctrl-btn:hover { background: var(--bg-elevated); }
+    .ctrl-btn.text-sm { font-size: 11.5px; }
+    .ctrl-btn.sweep-active {
+      background: rgba(245, 158, 11, 0.25);
+      border-color: #f59e0b;
+      color: #fde68a;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.4);
+    }
+
+    /* Floating Hover / Sweep Badge near swept node */
+    .sweep-tooltip {
+      position: absolute;
+      z-index: 20;
+      pointer-events: none;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      max-width: 230px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sweep-tooltip.visible { display: flex; }
+    .sweep-tt-title { font-size: 12px; font-weight: 800; color: #fff; }
+    .sweep-tt-conn { font-size: 10.5px; font-weight: 700; color: #fcd34d; }
+
+    /* Recall Floating Banner */
+    .recall-banner {
+      position: absolute;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 16;
+      padding: 5px 12px;
+      border-radius: var(--radius-full);
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+      font-size: 11px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .recall-banner.visible { display: flex; }
+    .reveal-all-btn {
+      padding: 2px 8px; border-radius: var(--radius-full);
+      background: #f59e0b; color: #0b1120; font-size: 10.5px; font-weight: 800;
+    }
+
+    /* SVG Elements */
+    .node-group { cursor: pointer; transition: opacity 0.15s ease; }
+    .node-label { pointer-events: none; font-weight: 700; fill: #f8fafc; text-anchor: middle; }
+    .link-line { transition: opacity 0.15s ease; }
+    .link-label { pointer-events: none; text-anchor: middle; font-weight: 700; transition: opacity 0.15s ease; }
+
+    /* =========================================================================
+       5. RIGHT SIDE COLUMN: 2-TAB HEADER & UNIFIED NOTES + INFO
+       ========================================================================= */
+    .side-tabs-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+      background: rgba(11, 17, 32, 0.92);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .side-tabs {
+      display: flex;
+      flex: 1;
+      gap: 4px;
+      background: var(--bg-surface);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .side-tab {
+      flex: 1;
+      min-height: 32px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+      transition: all 0.14s ease;
+    }
+    .side-tab.active { background: #0891b2; color: #fff; }
+
+    .tab-panel {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .tab-panel.active { display: flex; }
+
+    /* Scrollable Unified Notes & Info Body */
+    .notes-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      user-select: text;
+    }
+
+    /* Quick-Jump Toolbar inside Notes & Info */
+    .notes-quick-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+    }
+    .scratch-jump-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .scratch-jump-btn:hover { background: rgba(16, 185, 129, 0.28); color: #fff; }
+    .scratch-count-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    /* Selected Node Interactive Card (Top of Notes & Info) */
+    .node-info-card {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .ni-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ni-title-wrap { display: flex; flex-direction: column; gap: 3px; }
+    .ni-badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .type-badge { padding: 2px 7px; border-radius: 5px; font-size: 9.5px; font-weight: 800; text-transform: uppercase; }
+    .type-badge.symptom { background: var(--c-symptom-bg); border: 1px solid var(--c-symptom-border); color: #fcd34d; }
+    .type-badge.condition { background: var(--c-condition-bg); border: 1px solid var(--c-condition-border); color: #67e8f9; }
+    .type-badge.custom { background: rgba(168, 85, 247, 0.22); border: 1px solid rgba(192, 132, 252, 0.55); color: #e9d5ff; }
+    .ni-title { font-size: 15px; font-weight: 800; color: #fff; line-height: 1.25; }
+
+    .ni-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .icon-btn {
+      min-width: 28px; height: 28px; padding: 0 7px; border-radius: 7px;
+      background: var(--bg-surface); border: 1px solid var(--border-strong);
+      color: var(--text-secondary); font-size: 11px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    }
+    .icon-btn:hover { background: var(--bg-hover); color: #fff; }
+    .icon-btn.ai { background: rgba(99, 102, 241, 0.22); border-color: rgba(129, 140, 248, 0.55); color: #c7d2fe; }
+    .icon-btn.pin { background: var(--c-emerald-bg); border-color: var(--c-emerald-border); color: #6ee7b7; }
+    .icon-btn.del { background: var(--c-trap-bg); border-color: var(--c-trap-border); color: #fda4af; }
+
+    .ni-complete-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 5px 8px; border-radius: 8px; background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border-subtle);
+    }
+    .ni-complete-label {
+      display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 700;
+      color: var(--text-secondary); cursor: pointer;
+    }
+    .ni-complete-label input { width: 15px; height: 15px; accent-color: #10b981; cursor: pointer; }
+
+    .margin-pill {
+      display: inline-block; padding: 3px 9px; border-radius: var(--radius-full);
+      background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a; font-size: 11px; font-weight: 800; align-self: flex-start;
+    }
+
+    .ni-block {
+      background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border-subtle);
+      border-radius: 8px; padding: 7px 9px; font-size: 11.8px; line-height: 1.45; color: #e2e8f0;
+    }
+    .ni-block strong {
+      display: block; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-muted); margin-bottom: 2px;
+    }
+
+    .ni-subhead {
+      font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-muted); margin-bottom: 4px;
+    }
+
+    .trap-card {
+      padding: 7px 9px; border-radius: 8px; background: var(--c-trap-bg);
+      border: 1px dashed var(--c-trap-border); display: flex; flex-direction: column; gap: 4px;
+    }
+    .trap-card-desc { font-size: 11px; line-height: 1.4; color: #ffe4e6; }
+    .trap-jump-pill {
+      align-self: flex-start; padding: 3px 8px; border-radius: var(--radius-full);
+      background: rgba(251, 113, 133, 0.25); border: 1px solid rgba(251, 113, 133, 0.6);
+      color: #fff; font-size: 10.5px; font-weight: 800;
+    }
+    .trap-jump-pill:hover { background: rgba(251, 113, 133, 0.42); }
+
+    .link-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .link-chip {
+      padding: 4px 8px; border-radius: 7px; font-size: 10.8px; font-weight: 700;
+    }
+    .link-chip.symptom { background: var(--c-symptom-bg); border: 1px solid var(--c-symptom-border); color: #fef3c7; }
+    .link-chip.condition { background: var(--c-condition-bg); border: 1px solid var(--c-condition-border); color: #e0f2fe; }
+
+    /* Persistent 1-Page Rapid Revision & Interactive Checklist */
+    .checklist-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-top: 1px solid var(--border-strong);
+      padding-top: 10px;
+    }
+
+    .progress-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; font-weight: 800; color: #6ee7b7; margin-bottom: 4px;
+    }
+    .progress-track {
+      width: 100%; height: 7px; border-radius: var(--radius-full);
+      background: var(--bg-canvas); overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, #10b981, #06b6d4);
+      transition: width 0.25s ease;
+    }
+
+    .chk-filter-row { display: flex; gap: 5px; }
+    .chk-filter-btn {
+      flex: 1; padding: 4px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;
+      background: var(--bg-elevated); color: var(--text-muted); border: 1px solid var(--border-subtle);
+    }
+    .chk-filter-btn.active { background: #0891b2; border-color: #22d3ee; color: #fff; }
+
+    .checklist-rows { display: flex; flex-direction: column; gap: 5px; }
+
+    .cl-row {
+      display: flex;
+      align-items: stretch;
+      border-radius: 9px;
+      background: rgba(30, 41, 59, 0.48);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+      transition: all 0.14s ease;
+    }
+    .cl-row:hover { border-color: var(--c-condition-border); background: rgba(30, 41, 59, 0.85); }
+    .cl-row.active-row { border-color: #22d3ee; background: rgba(6, 182, 212, 0.16); }
+    .cl-row.done-row { border-color: rgba(16, 185, 129, 0.35); }
+
+    /* Independent Touch Target 1: Checkbox Hit Box */
+    .cl-check-zone {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border-subtle);
+      cursor: pointer;
+    }
+    .cl-check-zone:hover { background: rgba(16, 185, 129, 0.12); }
+    .cl-check-zone input[type="checkbox"] {
+      width: 16px; height: 16px; accent-color: #10b981; cursor: pointer;
+    }
+
+    /* Independent Touch Target 2: Row Body / Label */
+    .cl-body-zone {
+      flex: 1;
+      padding: 7px 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .cl-body-top {
+      display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    }
+    .cl-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .cl-dot.symptom { background: var(--c-symptom); }
+    .cl-dot.condition { background: var(--c-condition); border-radius: 2px; }
+    .cl-name { font-size: 12px; font-weight: 800; color: #fff; }
+    .cl-row.done-row .cl-name { text-decoration: line-through; color: var(--text-muted); }
+    .cl-done-tag {
+      font-size: 9.5px; font-weight: 800; color: #6ee7b7;
+      background: var(--c-emerald-bg); padding: 1px 5px; border-radius: 4px;
+    }
+    .cl-sub { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Collapsible Accordions */
+    details.acc {
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.7);
+      overflow: hidden;
+    }
+    details.acc summary {
+      padding: 8px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.acc summary::-webkit-details-marker { display: none; }
+    details.acc[open] summary { border-bottom: 1px solid var(--border-subtle); }
+    .acc-body { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+
+    .rapid-trap-row {
+      padding: 6px 8px; border-radius: 7px; background: var(--c-trap-bg);
+      border: 1px dashed var(--c-trap-border); font-size: 11px; line-height: 1.4;
+      color: #ffe4e6; cursor: pointer; text-align: left;
+    }
+    .rapid-trap-row:hover { background: rgba(251, 113, 133, 0.28); }
+
+    .cutoff-text { font-size: 11.2px; line-height: 1.5; color: #fef3c7; }
+
+    .pinned-item {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 6px;
+      padding: 6px 8px; border-radius: 7px; background: var(--c-emerald-bg);
+      border: 1px solid var(--c-emerald-border); font-size: 11px; line-height: 1.4; color: #d1fae5;
+    }
+
+    /* Guaranteed Prominent Scratchpad Card */
+    .scratchpad-card {
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.92);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    }
+    .scratchpad-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .scratchpad-badge {
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .scratchpad-meta {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .scratchpad {
+      width: 100%; min-height: 130px; padding: 9px 10px; border-radius: 8px;
+      background: var(--bg-canvas); border: 1px solid var(--border-strong);
+      color: #f8fafc; font-size: 12px; line-height: 1.5; resize: vertical; outline: none;
+    }
+    .scratchpad:focus { border-color: #10b981; }
+      flex: 1; height: 32px; padding: 0 8px; border-radius: 8px;
+      background: var(--bg-elevated); border: 1px solid var(--border-strong);
+      color: #f8fafc; font-size: 11.5px; font-weight: 700; outline: none;
+    }
+    .model-pill {
+      display: inline-flex; align-items: center; padding: 2px 7px; border-radius: var(--radius-full);
+      font-size: 9.5px; font-weight: 800; background: rgba(99, 102, 241, 0.22);
+      border: 1px solid rgba(129, 140, 248, 0.5); color: #c7d2fe; white-space: nowrap;
+    }
+    .model-pill.pro { background: rgba(168, 85, 247, 0.22); border-color: rgba(192, 132, 252, 0.55); color: #e9d5ff; }
+    .model-pill.compat { background: var(--c-emerald-bg); border-color: var(--c-emerald-border); color: #6ee7b7; }
+
+    .api-key-popover {
+      position: absolute; top: 44px; right: 10px; width: 265px; z-index: 40;
+      background: var(--bg-surface); border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md); box-shadow: var(--shadow-lg); padding: 10px;
+      display: none; flex-direction: column; gap: 7px;
+    }
+    .api-key-popover.open { display: flex; }
+
+    .ai-gen-card {
+      flex-shrink: 0; margin: 8px 10px 6px; padding: 9px; border-radius: var(--radius-md);
+      background: linear-gradient(145deg, rgba(79, 70, 229, 0.18), rgba(6, 182, 212, 0.12));
+      border: 1px solid rgba(129, 140, 248, 0.45); display: flex; flex-direction: column; gap: 6px;
+    }
+    .ai-gen-title { font-size: 11.5px; font-weight: 800; color: #e0e7ff; display: flex; align-items: center; justify-content: space-between; }
+    .ai-gen-row { display: flex; gap: 5px; }
+    .ai-gen-input {
+      flex: 1; height: 32px; padding: 0 8px; border-radius: 8px;
+      background: var(--bg-canvas); border: 1px solid var(--border-strong); color: #fff; font-size: 11.8px; outline: none;
+    }
+    .ai-gen-select {
+      height: 32px; padding: 0 6px; border-radius: 8px;
+      background: var(--bg-canvas); border: 1px solid var(--border-strong); color: #e2e8f0; font-size: 11px; font-weight: 700;
+    }
+    .ai-gen-status { font-size: 10.8px; color: #fde68a; display: none; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .ai-gen-status.visible { display: flex; }
+
+    .ai-ctx-bar {
+      flex-shrink: 0; padding: 6px 10px; border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle); background: rgba(15, 23, 42, 0.9);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .ai-ctx-badge {
+      padding: 2px 8px; border-radius: var(--radius-full);
+      background: rgba(99, 102, 241, 0.2); border: 1px solid rgba(129, 140, 248, 0.5);
+      color: #c7d2fe; font-size: 10.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .quick-prompts {
+      flex-shrink: 0; padding: 6px 10px; border-bottom: 1px solid var(--border-subtle);
+      display: flex; flex-wrap: wrap; gap: 5px; background: rgba(15, 23, 42, 0.65);
+    }
+    .qp-chip {
+      padding: 4px 8px; border-radius: var(--radius-full); background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border-strong); color: #e2e8f0; font-size: 10.5px; font-weight: 700;
+    }
+    .qp-chip:hover { background: rgba(99, 102, 241, 0.28); border-color: #818cf8; color: #fff; }
+
+    .chat-thread {
+      flex: 1; overflow-y: auto; padding: 10px 11px; display: flex; flex-direction: column; gap: 8px; user-select: text;
+    }
+    .msg { display: flex; flex-direction: column; gap: 4px; max-width: 96%; }
+    .msg.user { align-self: flex-end; }
+    .msg.ai { align-self: flex-start; width: 100%; }
+    .msg-bubble { padding: 8px 10px; border-radius: 11px; font-size: 11.8px; line-height: 1.46; }
+    .msg.user .msg-bubble { background: #4f46e5; color: #fff; border-bottom-right-radius: 4px; }
+    .msg.ai .msg-bubble { background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border-subtle); color: #e2e8f0; border-bottom-left-radius: 4px; }
+    .msg-bubble ul { margin: 4px 0 4px 16px; }
+    .msg-bubble code { background: rgba(15, 23, 42, 0.9); padding: 1px 4px; border-radius: 4px; font-family: monospace; font-size: 10.8px; color: #fde68a; }
+    .msg-bubble table { width: 100%; border-collapse: collapse; margin: 5px 0; font-size: 10.8px; }
+    .msg-bubble th, .msg-bubble td { border: 1px solid var(--border-strong); padding: 4px 6px; text-align: left; }
+    .msg-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+    .retry-alert {
+      margin-top: 6px; padding: 6px 8px; border-radius: 8px;
+      background: var(--c-trap-bg); border: 1px solid var(--c-trap-border);
+      color: #fecdd3; font-size: 10.8px; display: flex; flex-direction: column; gap: 5px;
+    }
+
+    .chat-input-bar {
+      flex-shrink: 0; padding: 8px 10px; border-top: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.96); display: flex; gap: 6px;
+    }
+    .chat-input {
+      flex: 1; height: 34px; padding: 0 10px; border-radius: 9px;
+      background: var(--bg-canvas); border: 1px solid var(--border-strong); color: #fff; font-size: 12px; outline: none;
+    }
+
+    /* =========================================================================
+       7. MODALS & TOAST
+       ========================================================================= */
+    .backdrop {
+      position: fixed; inset: 0; z-index: 45; background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px); display: none;
+    }
+    .backdrop.open { display: block; }
+
+    .modal {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 55;
+      width: 94%; max-width: 560px; max-height: 90vh; overflow-y: auto;
+      background: var(--bg-surface); border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 18px;
+      display: none; flex-direction: column; gap: 12px; user-select: text;
+    }
+    .modal.open { display: flex; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .modal-head h2 { font-size: 15.5px; font-weight: 800; color: #fff; }
+    .close-btn {
+      width: 30px; height: 30px; border-radius: 8px; background: var(--bg-elevated);
+      color: var(--text-muted); font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    }
+    .modal-tabs { display: flex; gap: 5px; background: var(--bg-canvas); padding: 4px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); }
+    .modal-tab { flex: 1; height: 32px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 700; color: var(--text-muted); }
+    .modal-tab.active { background: #0891b2; color: #fff; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    @media (max-width: 540px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group label { font-size: 11px; font-weight: 700; color: var(--text-secondary); }
+    .form-control {
+      width: 100%; padding: 8px 10px; border-radius: 8px; background: var(--bg-canvas);
+      border: 1px solid var(--border-strong); color: #fff; font-size: 12px; outline: none;
+    }
+    .checklist-box {
+      max-height: 175px; overflow-y: auto; border: 1px solid var(--border-strong);
+      border-radius: 9px; background: var(--bg-canvas); padding: 8px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .chk-group-label { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-top: 3px; }
+    .chk-row { display: flex; flex-direction: column; gap: 4px; padding: 5px 7px; border-radius: 7px; background: rgba(30, 41, 59, 0.5); }
+    .chk-main { display: flex; align-items: center; gap: 7px; font-size: 11.8px; font-weight: 600; cursor: pointer; }
+    .chk-extra { display: none; align-items: center; gap: 6px; padding-left: 22px; }
+    .chk-extra.open { display: flex; }
+    .chk-extra input[type="text"] { flex: 1; height: 26px; padding: 0 7px; border-radius: 6px; background: var(--bg-surface); border: 1px solid var(--border-strong); font-size: 11px; }
+
+    table.trap-table { width: 100%; border-collapse: collapse; font-size: 11.8px; border: 1px solid var(--border-subtle); }
+    table.trap-table th { background: var(--bg-elevated); color: #fff; padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border-strong); }
+    table.trap-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); vertical-align: top; line-height: 1.4; }
+    table.trap-table td:first-child { font-weight: 800; color: #fff; }
+
+    .anki-pre {
+      background: var(--bg-canvas); border: 1px solid var(--border-subtle); border-radius: 9px;
+      padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+      line-height: 1.5; color: #cbd5e1; white-space: pre-wrap; overflow-x: auto;
+    }
+
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 70;
+      padding: 9px 14px; border-radius: 10px; background: #f8fafc; color: #0b1120;
+      font-size: 12.5px; font-weight: 800; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      display: none; align-items: center; gap: 10px; white-space: nowrap;
+    }
+    .toast.visible { display: flex; }
+    .toast-undo { padding: 3px 9px; border-radius: 6px; background: #0b1120; color: #fbbf24; font-size: 11.5px; font-weight: 800; }
+
+    @media print {
+      body, html { background: #fff !important; color: #0f172a !important; height: auto !important; overflow: visible !important; }
+      .top-header, .canvas-pane, .side-tabs-header, .side-footer-bar, #panel-ai, .backdrop, .modal, .toast { display: none !important; }
+      .workspace { display: block !important; overflow: visible !important; }
+      .side-column { display: block !important; width: 100% !important; max-width: 100% !important; border: none !important; background: #fff !important; overflow: visible !important; }
+      .notes-scroll { overflow: visible !important; }
+      .node-info-card, .cl-row, details.acc, .rapid-trap-row, .scratchpad { background: #f8fafc !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== COMPACT 48PX TOP HEADER ==================== -->
+  <header class="top-header">
+    <div class="header-left">
+      <div class="brand">
+        <div class="brand-icon">v3.0</div>
+        <span class="brand-title">INI-CET Clinical Web</span>
+      </div>
+
+      <div class="sys-tabs" role="tablist">
+        <button id="sys-CVS" class="sys-tab active" onclick="switchSystem('CVS')">CVS</button>
+        <button id="sys-RS" class="sys-tab" onclick="switchSystem('RS')">RS</button>
+        <button id="sys-CNS" class="sys-tab" onclick="switchSystem('CNS')">CNS</button>
+      </div>
+
+      <div class="depth-group">
+        <button id="depth-1" class="depth-pill" onclick="setDepth('1')">1-Hop</button>
+        <button id="depth-2" class="depth-pill" onclick="setDepth('2')">2-Hop</button>
+        <button id="depth-FULL" class="depth-pill active" onclick="setDepth('FULL')">Full</button>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <button id="recall-btn" class="btn btn-recall" onclick="toggleRecallMode()">
+        <span class="recall-dot"></span>
+        <span id="recall-label">Active Recall</span>
+      </button>
+      <button class="btn btn-add" onclick="openAddNodeModal('create')">+ Add Node</button>
+      <button class="btn btn-rose" onclick="openTrapsModal()">50/50 &amp; Anki</button>
+    </div>
+  </header>
+
+  <!-- ==================== 2-PANE SPLIT WORKSPACE (72% CANVAS | 28% RIGHT COLUMN) ==================== -->
+  <div id="workspace" class="workspace">
+
+    <!-- ==================== LEFT PANE: 72% FULL-HEIGHT NODE CANVAS ==================== -->
+    <main class="canvas-pane" id="canvas-pane">
+
+      <!-- Floating Top-Left Cluster Filters & Breadcrumb Trail -->
+      <div class="canvas-top-overlay">
+        <div id="cluster-bar" class="overlay-bar no-scrollbar"></div>
+        <div id="breadcrumb-bar" class="overlay-bar no-scrollbar"></div>
+      </div>
+
+      <!-- Active Recall Floating Banner -->
+      <div id="recall-banner" class="recall-banner">
+        <span id="recall-banner-text">Active Recall ON</span>
+        <button class="reveal-all-btn" onclick="revealAllNodes()">Reveal All</button>
+      </div>
+
+      <!-- Hover / Sweep Floating Badge -->
+      <div id="sweep-tooltip" class="sweep-tooltip">
+        <span id="sweep-tt-title" class="sweep-tt-title"></span>
+        <span id="sweep-tt-conn" class="sweep-tt-conn"></span>
+      </div>
+
+      <!-- Guaranteed Non-Zero SVG Canvas -->
+      <svg id="graph-svg" viewBox="0 0 1000 700" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="amber-glow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
+          <filter id="cyan-glow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
+          <filter id="rose-glow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2.2" result="blur" />
+            <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
+        </defs>
+        <g id="viewport-group">
+          <g id="links-layer"></g>
+          <g id="link-labels-layer"></g>
+          <g id="nodes-layer"></g>
+        </g>
+      </svg>
+
+      <!-- Compact Bottom-Left Legend -->
+      <div class="legend-float">
+        <span class="leg-item"><span class="leg-dot"></span>Symptom</span>
+        <span class="leg-item"><span class="leg-sq"></span>Condition</span>
+        <span class="leg-item"><span class="leg-dash"></span>50/50 Trap</span>
+        <span class="leg-item"><span class="leg-done"></span>Completed</span>
+      </div>
+
+      <!-- Floating Bottom-Right Canvas Controls (+, -, Fit, Sweep) -->
+      <div class="canvas-controls">
+        <button id="sweep-btn" class="ctrl-btn text-sm" onclick="toggleSweepMode()" title="Sweep finger across nodes to preview">👆 Sweep</button>
+        <button class="ctrl-btn" onclick="zoomBy(1.22)" aria-label="Zoom In">+</button>
+        <button class="ctrl-btn" onclick="zoomBy(0.82)" aria-label="Zoom Out">−</button>
+        <button class="ctrl-btn text-sm" onclick="fitView()" aria-label="Fit View">Fit</button>
+      </div>
+
+      <!-- Subtle Edge Button to Collapse/Expand Right Sidebar (Desktop/Landscape) -->
+      <button id="sidebar-toggle-btn" class="sidebar-toggle-btn" onclick="toggleSidebar()" title="Collapse / Expand Sidebar">›</button>
+    </main>
+
+    <!-- ==================== RIGHT PANE: 28% SIDE COLUMN (NOTES & INFO | AI TUTOR) ==================== -->
+    <aside class="side-column" id="side-column">
+      <div class="side-tabs-header">
+        <div class="side-tabs">
+          <button id="stab-notes" class="side-tab active" onclick="switchSideTab('notes')">📋 Notes &amp; Info</button>
+          <button id="stab-ai" class="side-tab" onclick="switchSideTab('ai')">🤖 AI Tutor</button>
+        </div>
+        <button id="mobile-expand-btn" class="icon-btn mobile-expand-btn" onclick="toggleMobileExpand()">⤢</button>
+      </div>
+
+      <!-- ==================== TAB 1: UNIFIED NOTES & INFO ==================== -->
+      <div id="panel-notes" class="tab-panel active">
+        <div class="notes-scroll" id="notes-scroll">
+
+          <!-- Quick-Jump Toolbar (Manual Jump Only — No Auto-Scroll on Pin) -->
+          <div class="notes-quick-bar">
+            <button type="button" class="scratch-jump-btn" onclick="jumpToScratchpad()">📝 Scratchpad</button>
+            <span id="scratch-top-meta" class="scratch-count-pill">0 pins • 0 chars</span>
+          </div>
+
+          <!-- TOP SECTION: Selected Node Interactive Card -->
+          <section class="node-info-card" id="node-info-card">
+            <div class="ni-head">
+              <div class="ni-title-wrap">
+                <div class="ni-badges">
+                  <span id="ni-badge" class="type-badge symptom">SYMPTOM</span>
+                  <span id="ni-custom-badge" class="type-badge custom" style="display:none;">CUSTOM</span>
+                </div>
+                <h2 id="ni-title" class="ni-title">Select a Node</h2>
+              </div>
+              <div class="ni-actions">
+                <button class="icon-btn pin" onclick="pinSelectedToNotes()" title="Pin to Scratchpad">+ Pin</button>
+                <button class="icon-btn ai" onclick="askAIAboutSelected()" title="Ask AI Tutor">🤖</button>
+                <button class="icon-btn" onclick="openAddNodeModal('wire', selectedNodeId)" title="Wire Link">🔗</button>
+                <button id="ni-del-btn" class="icon-btn del" style="display:none;" onclick="deleteSelectedCustomNode()" title="Delete Custom Node">✕</button>
+              </div>
+            </div>
+
+            <div class="ni-complete-row">
+              <label class="ni-complete-label">
+                <input id="ni-complete-chk" type="checkbox" onchange="toggleCompletion(selectedNodeId, this.checked)" />
+                <span id="ni-complete-text">Mark as Completed</span>
+              </label>
+              <span id="ni-margin" class="margin-pill">—</span>
+            </div>
+
+            <div class="ni-block">
+              <strong>Causal Chain</strong>
+              <span id="ni-chain">—</span>
+            </div>
+
+            <div class="ni-block">
+              <strong>High-Yield Clinical Pearl / Mechanism</strong>
+              <span id="ni-pearl">—</span>
+            </div>
+
+            <div id="ni-traps-wrap" style="display:none;">
+              <div class="ni-subhead" style="color:#fda4af;">⚡ 50/50 Trap Discriminators</div>
+              <div id="ni-traps-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+
+            <div>
+              <div id="ni-links-head" class="ni-subhead">🔗 Linked Nodes (Tap to Jump)</div>
+              <div id="ni-links-chips" class="link-chips"></div>
+            </div>
+          </section>
+
+          <!-- BELOW IT (ALWAYS VISIBLE): 1-Page Rapid Revision & Interactive Checklist -->
+          <section class="checklist-section">
+            <div>
+              <div class="progress-meta">
+                <span id="cl-sys-heading">1-Page Revision &amp; Checklist — CVS</span>
+                <span id="cl-progress-text">0 / 22 Completed • 0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="cl-progress-fill" class="progress-fill" style="width:0%"></div>
+              </div>
+            </div>
+
+            <div class="chk-filter-row">
+              <button id="clf-all" class="chk-filter-btn active" onclick="setChecklistFilter('all')">All</button>
+              <button id="clf-condition" class="chk-filter-btn" onclick="setChecklistFilter('condition')">Conditions</button>
+              <button id="clf-symptom" class="chk-filter-btn" onclick="setChecklistFilter('symptom')">Symptoms</button>
+            </div>
+
+            <div id="checklist-rows" class="checklist-rows"></div>
+          </section>
+
+          <!-- Collapsible Accordions -->
+          <details class="acc">
+            <summary><span>⚡ System 50/50 Rapid Strip</span><span>▾</span></summary>
+            <div id="acc-traps-body" class="acc-body"></div>
+          </details>
+
+          <details class="acc">
+            <summary><span>🔢 Volatile Cutoffs &amp; DOCs</span><span>▾</span></summary>
+            <div class="acc-body">
+              <div id="acc-cutoffs-text" class="cutoff-text"></div>
+            </div>
+          </details>
+
+          <!-- Guaranteed Visible, Prominent Custom BTR Scratchpad Card -->
+          <section id="scratchpadCard" class="scratchpad-card">
+            <div class="scratchpad-head">
+              <span class="scratchpad-badge">📝 CUSTOM BTR SCRATCHPAD • AUTO-SAVED</span>
+              <span id="scratchpad-live-meta" class="scratchpad-meta">0 pins • 0 chars</span>
+            </div>
+            <div id="pinned-notes-list" style="display:flex;flex-direction:column;gap:5px;"></div>
+            <textarea id="scratchpad" class="scratchpad" placeholder="Jot rapid BTR margin notes for this system (auto-saved locally)..."></textarea>
+          </section>
+        </div>
+
+        <!-- Compact Bottom Utility Bar -->
+        <div class="side-footer-bar">
+          <button class="btn-xs" onclick="copyOnePageSheet()">Copy Sheet</button>
+          <button class="btn-xs" onclick="window.print()">Print PDF</button>
+          <button class="btn-xs" onclick="openTrapsModal()">50/50 &amp; Anki</button>
+          <button class="btn-xs" onclick="openBackupModal()">Backup JSON</button>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 2: AI TUTOR & AUTO-NODE GENERATOR ==================== -->
+      <div id="panel-ai" class="tab-panel">
+        <div class="model-bar">
+          <select id="ai-model-select" class="model-select" onchange="setAIModel(this.value)" aria-label="Select Gemini Model">
+            <option value="gemini-3.8-flash">⚡ Fast: Gemini 3.8 Flash</option>
+            <option value="gemini-3.1-pro-preview">🧠 Deep: Gemini 3.1 Pro</option>
+            <option value="gemini-2.5-flash">🔄 Compat: Gemini 2.5 Flash</option>
+          </select>
+          <button class="icon-btn" onclick="toggleApiKeyPopover()" title="API Key Settings">⚙️</button>
+
+          <div id="api-key-popover" class="api-key-popover">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:11.5px;font-weight:800;color:#fff;">Gemini API Key (Optional)</span>
+              <button class="icon-btn" style="min-width:22px;height:22px;" onclick="toggleApiKeyPopover()">✕</button>
+            </div>
+            <p style="font-size:10.5px;color:var(--text-muted);line-height:1.4;">
+              Leave blank in preview. Add your own key for standalone GitHub Pages / iPad hosting.
+            </p>
+            <input id="api-key-input" class="ai-gen-input" type="password" placeholder="AIzaSy..." />
+            <div style="display:flex;gap:6px;justify-content:flex-end;">
+              <button class="icon-btn del" onclick="clearSavedApiKey()">Clear</button>
+              <button class="icon-btn pin" onclick="saveApiKey()">Save Key</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ai-gen-card">
+          <div class="ai-gen-title">
+            <span>⚡ AI Auto-Node Generator</span>
+            <span id="ai-gen-model-pill" class="model-pill">⚡ 3.8 Flash</span>
+          </div>
+          <div class="ai-gen-row">
+            <input id="ai-gen-input" class="ai-gen-input" type="text" placeholder="e.g., Atrial Myxoma, Clubbing..." />
+            <select id="ai-gen-type" class="ai-gen-select">
+              <option value="auto">Auto</option>
+              <option value="condition">Condition</option>
+              <option value="symptom">Symptom</option>
+            </select>
+          </div>
+          <button id="ai-gen-btn" class="btn btn-add" style="min-height:32px;width:100%;" onclick="generateAINode()">Generate &amp; Wire Node</button>
+          <div id="ai-gen-status" class="ai-gen-status"></div>
+        </div>
+
+        <div class="ai-ctx-bar">
+          <span id="ai-context-badge" class="ai-ctx-badge">Context: CVS • Acute Chest Pain</span>
+          <button class="icon-btn" onclick="clearAIChat()">Clear</button>
+        </div>
+
+        <div class="quick-prompts">
+          <button class="qp-chip" onclick="sendQuickPrompt('causal')">Causal Chain</button>
+          <button class="qp-chip" onclick="sendQuickPrompt('trap')">50/50 Trap</button>
+          <button class="qp-chip" onclick="sendQuickPrompt('vignette')">INI-CET Vignette</button>
+          <button class="qp-chip" onclick="sendQuickPrompt('anki')">2 Anki Cards</button>
+        </div>
+
+        <div id="chat-thread" class="chat-thread"></div>
+
+        <form class="chat-input-bar" onsubmit="handleChatSubmit(event)">
+          <input id="chat-input" class="chat-input" type="text" placeholder="Ask any INI-CET / BTR doubt..." autocomplete="off" />
+          <button type="submit" class="btn btn-primary" style="min-height:34px;padding:0 12px;">Send</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+  <div id="modal-backdrop" class="backdrop" onclick="closeAllModals()"></div>
+
+  <!-- Modal 1: Manual + Add Node & + Link -->
+  <div id="add-node-modal" class="modal">
+    <div class="modal-head">
+      <h2>+ Add Node &amp; Wire Links (100% Offline)</h2>
+      <button class="close-btn" onclick="closeAllModals()">✕</button>
+    </div>
+    <div class="modal-tabs">
+      <button id="mtab-create" class="modal-tab active" onclick="switchAddTab('create')">Create New Node</button>
+      <button id="mtab-wire" class="modal-tab" onclick="switchAddTab('wire')">Wire Existing Nodes</button>
+    </div>
+
+    <form id="form-create-node" onsubmit="submitManualNode(event)" style="display:flex;flex-direction:column;gap:9px;">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="mn-type">Node Type</label>
+          <select id="mn-type" class="form-control">
+            <option value="condition">Condition (Cyan Square)</option>
+            <option value="symptom">Symptom (Amber Circle)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="mn-cluster">Cluster</label>
+          <input id="mn-cluster" class="form-control" list="mn-cluster-list" required />
+          <datalist id="mn-cluster-list"></datalist>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="mn-label">Node Title</label>
+          <input id="mn-label" class="form-control" type="text" placeholder="e.g., Atrial Myxoma" required />
+        </div>
+        <div class="form-group">
+          <label for="mn-connector">4-Word BTR Connector</label>
+          <input id="mn-connector" class="form-control" type="text" placeholder="e.g., LA tumor; tumor plop" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="mn-chain">Causal Chain (A → B → C)</label>
+        <input id="mn-chain" class="form-control" type="text" placeholder="e.g., Pedunculated LA mass → Ball-valve block → Positional syncope" required />
+      </div>
+      <div class="form-group">
+        <label for="mn-pearl">High-Yield INI-CET Pearl</label>
+        <textarea id="mn-pearl" class="form-control" rows="2" placeholder="Classic exam facts, stains, DOC..." required></textarea>
+      </div>
+      <div class="form-group">
+        <label>Connect to Existing Nodes</label>
+        <input id="mn-search" class="form-control" type="text" placeholder="Filter existing nodes..." oninput="renderConnectChecklist()" style="margin-bottom:4px;" />
+        <div id="mn-checklist" class="checklist-box"></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn" onclick="closeAllModals()">Cancel</button>
+        <button type="submit" class="btn btn-add">Add to Live Graph</button>
+      </div>
+    </form>
+
+    <form id="form-wire-nodes" onsubmit="submitWireNodes(event)" style="display:none;flex-direction:column;gap:9px;">
+      <div class="form-group">
+        <label for="wn-source">Source Node</label>
+        <select id="wn-source" class="form-control" required></select>
+      </div>
+      <div class="form-group">
+        <label for="wn-target">Target Node</label>
+        <select id="wn-target" class="form-control" required></select>
+      </div>
+      <div class="form-group">
+        <label for="wn-label">Edge Label</label>
+        <input id="wn-label" class="form-control" type="text" placeholder="e.g., Mimics MS rumble" />
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#fda4af;cursor:pointer;">
+        <input id="wn-trap" type="checkbox" style="width:15px;height:15px;accent-color:#f43f5e;" />
+        <span>Mark as 50/50 Trap Arc (Dashed Rose)</span>
+      </label>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn" onclick="closeAllModals()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Connect on Graph</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal 2: 50/50 & Surgical Anki -->
+  <div id="traps-modal" class="modal" style="max-width:660px;">
+    <div class="modal-head">
+      <h2 id="traps-modal-title">50/50 Discriminators &amp; Surgical Anki</h2>
+      <button class="close-btn" onclick="closeAllModals()">✕</button>
+    </div>
+    <div>
+      <div class="ni-subhead" style="color:#fda4af;">50/50 Discriminator Table</div>
+      <table class="trap-table">
+        <thead><tr><th>Trap Pair</th><th>Decisive Discriminator</th></tr></thead>
+        <tbody id="traps-table-body"></tbody>
+      </table>
+    </div>
+    <div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <div class="ni-subhead" style="margin-bottom:0;color:#34d399;">Surgical Anki TSV (02_PYQ_And_50-50_Mistakes)</div>
+        <button class="btn btn-emerald" style="min-height:30px;" onclick="copyAnkiTSV()">Copy Anki TSV</button>
+      </div>
+      <pre id="traps-anki-pre" class="anki-pre"></pre>
+    </div>
+  </div>
+
+  <!-- Modal 3: Backup / Restore / Reset -->
+  <div id="backup-modal" class="modal" style="max-width:460px;">
+    <div class="modal-head">
+      <h2>Backup, Restore &amp; Reset</h2>
+      <button class="close-btn" onclick="closeAllModals()">✕</button>
+    </div>
+    <p style="font-size:12px;color:var(--text-secondary);line-height:1.5;">
+      Export all your custom nodes, links, completion checkmarks, pinned notes, and BTR scratchpads as JSON—or reset to the built-in 68-node CVS, RS, and CNS datasets.
+    </p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-primary" style="flex:1;" onclick="exportBackupJSON()">Export JSON</button>
+      <button class="btn" style="flex:1;" onclick="document.getElementById('import-json-file').click()">Import JSON</button>
+      <input id="import-json-file" type="file" accept=".json,application/json" style="display:none;" onchange="importBackupJSON(event)" />
+    </div>
+    <div style="border-top:1px solid var(--border-subtle);padding-top:10px;display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:11px;color:var(--text-muted);">Clear custom edits &amp; restore defaults:</span>
+      <button class="btn btn-rose" style="min-height:30px;" onclick="resetToDefaults()">Reset Defaults</button>
+    </div>
+  </div>
+
+  <!-- Toast with optional Undo -->
+  <div id="toast" class="toast">
+    <span id="toast-msg"></span>
+    <button id="toast-undo-btn" class="toast-undo" style="display:none;" onclick="undoLastAction()">Undo</button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. COMPLETE 68-NODE BUILT-IN DATASETS (CVS: 22 | RS: 23 | CNS: 23)
+    // =========================================================================
+    const BASE_SYSTEMS = {
+      CVS: {
+        name: 'Cardiovascular System (CVS)',
+        defaultNode: 'S_CHEST',
+        clusters: ['All', 'Chest Pain', 'Syncope & Murmurs', 'JVP & Pericardium', 'Fever & Emboli'],
+        cutoffs: 'Primary PCI <90 min • Pulsus paradoxus >10 mmHg • Dissection arm BP gap >20 mmHg • Troponin stays 7–10 days • MS Warfarin INR 2–3 (NO DOACs)',
+        nodes: [
+          // 11 Symptoms
+          { id: 'S_CHEST', type: 'symptom', label: 'Acute Chest Pain', cluster: 'Chest Pain', connector: 'Crushing vs Tearing vs Pleuritic', chain: 'Ischemia / Intimal tear / Serosal stretch → Visceral T1–T4 afferents → Distinct radiation & relief', pearl: 'Check bilateral arm BP (>20 mmHg = Dissection) & ECG within 10 min before giving antiplatelets or thrombolytics.' },
+          { id: 'S_BPGAP', type: 'symptom', label: 'Pulse / Arm BP Deficit (>20 mmHg)', cluster: 'Chest Pain', connector: 'Intimal flap blocks subclavian', chain: 'Aortic intimal tear → False lumen compresses arch branches → >20 mmHg inter-arm SBP gap', pearl: 'Classic bedside red flag for Stanford Type A/B Aortic Dissection; widened mediastinum on CXR.' },
+          { id: 'S_LEAN', type: 'symptom', label: 'Positional Relief & Friction Rub', cluster: 'Chest Pain', connector: 'Forward lean eases rub', chain: 'Inflamed pericardial layers rub → Pain worse supine, eased leaning forward → Triphasic rub', pearl: 'Unlike pleural rub, a pericardial friction rub PERSISTS when the patient holds their breath.' },
+          { id: 'S_SYNCOPE', type: 'symptom', label: 'Exertional Syncope', cluster: 'Syncope & Murmurs', connector: 'Fixed CO or LVOT block', chain: 'Exercise vasodilation + Fixed/dynamic LVOT obstruction → Drop in cerebral perfusion → Syncope', pearl: 'Young athlete = HOCM (Valsalva louder). Elderly = Calcific AS (Valsalva softer).' },
+          { id: 'S_DYSPNEA', type: 'symptom', label: 'Exertional Dyspnea / Orthopnea / Hemoptysis', cluster: 'Syncope & Murmurs', connector: 'LA pressure floods alveoli', chain: '↑ LA & pulmonary capillary pressure → Interstitial edema & bronchial vein rupture → Orthopnea/hemoptysis', pearl: 'Mitral stenosis is the classic cardiac cause of frank bright-red hemoptysis in Indian PG exams.' },
+          { id: 'S_MURMUR', type: 'symptom', label: 'Dynamic Systolic vs Diastolic Murmurs', cluster: 'Syncope & Murmurs', connector: 'Valsalva splits HOCM & AS', chain: 'Preload/afterload shifts alter transvalvular gradient → Opposite murmur intensity changes', pearl: 'Valsalva ↓ preload → HOCM murmur LOUDER, AS murmur SOFTER. MS = Loud S1 + Opening Snap + mid-diastolic rumble.' },
+          { id: 'S_JVP', type: 'symptom', label: 'Elevated JVP & Abnormal x/y Descents', cluster: 'JVP & Pericardium', connector: 'Absent y vs Steep y', chain: 'Impaired RV diastolic filling → ↑ RA pressure transmitted to valveless IJV → Signature descent', pearl: 'Tamponade = Prominent x, ABSENT y-descent. Constrictive Pericarditis = Steep y-descent (Friedrich sign).' },
+          { id: 'S_PARADOX', type: 'symptom', label: 'Pulsus Paradoxus (>10 mmHg)', cluster: 'JVP & Pericardium', connector: 'Inspiration drops SBP >10', chain: 'Inspiration ↑ RV filling inside rigid sac → Septum bulges into LV → >10 mmHg SBP drop', pearl: 'Hallmark of Cardiac Tamponade (>90%); also seen in severe acute asthma and tension pneumothorax.' },
+          { id: 'S_KUSSMAUL', type: 'symptom', label: 'Kussmaul Sign & Dependent Edema', cluster: 'JVP & Pericardium', connector: 'JVP rises on inspiration', chain: 'Non-compliant RV / pericardium cannot accept inspiratory venous return → JVP rises + ascites precox', pearl: 'Classic in Constrictive Pericarditis and RV Infarct; ascites disproportionate to pedal edema = ascites precox.' },
+          { id: 'S_FEVER', type: 'symptom', label: 'Fever + New/Changing Murmur', cluster: 'Fever & Emboli', connector: '3 blood cultures before Abx', chain: 'Valvular vegetations / carditis → Turbulent flow + bacteremia → Fever & new regurgitant murmur', pearl: 'Always draw 3 sets of blood cultures from separate sites BEFORE starting empiric IV antibiotics.' },
+          { id: 'S_ACRAL', type: 'symptom', label: 'Acral Lesions (Osler / Janeway / Roth)', cluster: 'Fever & Emboli', connector: 'Osler painful; Janeway painless', chain: 'Immune complexes → Painful Osler nodes & Roth spots; Septic microemboli → Painless Janeway lesions', pearl: 'Osler = Ouch (finger/toe pads, immune complex); Janeway = painless hemorrhagic macules on palms/soles.' },
+
+          // 11 Conditions
+          { id: 'C_STEMI', type: 'condition', label: 'Acute STEMI', cluster: 'Chest Pain', connector: 'LAD anterior; RCA inferior', chain: 'Plaque rupture → Occlusive thrombus → Coagulative necrosis (reperfusion = contraction band)', pearl: 'Territory convex ST↑ + reciprocal ST↓. Troponin stays 7–10d; CK-MB detects re-MI. DOC: Aspirin + Ticagrelor + Primary PCI <90 min.' },
+          { id: 'C_DISSECT', type: 'condition', label: 'Aortic Dissection', cluster: 'Chest Pain', connector: 'Tearing back; IV Esmolol 1st', chain: 'HTN / Marfan → Intimal tear → Media dissection → Tamponade/AR/branch occlusion', pearl: 'Type A (ascending) = urgent surgery. Type B = medical. Give IV Esmolol/Labetalol FIRST before Nitroprusside. Thrombolysis is FATAL.' },
+          { id: 'C_PERICARD', type: 'condition', label: 'Acute Pericarditis', cluster: 'Chest Pain', connector: 'Diffuse concave STE + PR↓', chain: 'Viral / TB / Dressler inflammation → Fibrinous exudate → Pleuritic pain + rub', pearl: 'ECG: Widespread concave ST↑ + PR depression (no reciprocal ST↓). DOC: High-dose NSAIDs + Colchicine.' },
+          { id: 'C_AS', type: 'condition', label: 'Aortic Stenosis (AS)', cluster: 'Syncope & Murmurs', connector: 'SAD triad; Parvus et Tardus', chain: 'Calcific/bicuspid valve → Fixed LVOT narrowing → Concentric LVH → Syncope, Angina, Dyspnea', pearl: 'ESM radiating to carotids; Pulsus parvus et tardus; Heyde syndrome (AS + GI angiodysplasia + acquired vWD). Rx: AVR / TAVR.' },
+          { id: 'C_HOCM', type: 'condition', label: 'HOCM', cluster: 'Syncope & Murmurs', connector: 'MYH7 AD; Valsalva louder', chain: 'MYH7/MYBPC3 mutation → Septal hypertrophy + SAM → Dynamic LVOT obstruction', pearl: 'MC cause of sudden cardiac death in young athletes; banana-shaped LV. DOC: Beta-blockers/Verapamil. AVOID digoxin, nitrates, diuretics.' },
+          { id: 'C_MS', type: 'condition', label: 'Mitral Stenosis (MS)', cluster: 'Syncope & Murmurs', connector: 'Loud S1, OS, rumble, LA↑', chain: 'Rheumatic commissural fusion → Fish-mouth valve → ↑ LA pressure → AF & pulmonary HTN', pearl: 'Short S2–OS = severe MS. CXR: straight left border, double density, splayed carina. AF Rx: Warfarin (DOACs contraindicated).' },
+          { id: 'C_TAMP', type: 'condition', label: 'Cardiac Tamponade', cluster: 'JVP & Pericardium', connector: 'Beck triad + absent y', chain: 'Rapid pericardial fluid → Equalized diastolic pressures → RV collapse & obstructive shock', pearl: 'Beck triad + Pulsus paradoxus + Absent y-descent + ECG electrical alternans. Emergency Pericardiocentesis.' },
+          { id: 'C_CP', type: 'condition', label: 'Constrictive Pericarditis', cluster: 'JVP & Pericardium', connector: 'TB India; steep y + knock', chain: 'TB (MC in India) → Rigid calcified pericardium → Dip-and-plateau (square root) filling', pearl: 'Kussmaul sign + Pericardial knock + Steep y-descent + Lateral CXR calcification. Definitive Rx: Pericardiectomy.' },
+          { id: 'C_RVMI', type: 'condition', label: 'RV Infarct / RHF', cluster: 'JVP & Pericardium', connector: 'RCA; clear lungs; NO nitrates', chain: 'Proximal RCA occlusion → Acute RV failure → Hypotension + raised JVP + clear lung fields', pearl: 'ST↑ in V4R. Preload-dependent: give IV fluids & urgent PCI. Nitrates/diuretics cause catastrophic shock.' },
+          { id: 'C_IE', type: 'condition', label: 'Infective Endocarditis (Acute & Subacute)', cluster: 'Fever & Emboli', connector: 'S. aureus acute; Viridans sub', chain: 'Endothelial injury → Bacterial vegetations → Valve destruction & emboli', pearl: 'Acute = S. aureus (IVDU = Tricuspid). Subacute = Viridans strep. S. gallolyticus = colon CA. Gold std: TEE + Modified Duke.' },
+          { id: 'C_ARF', type: 'condition', label: 'Acute Rheumatic Fever (ARF)', cluster: 'Fever & Emboli', connector: 'M-protein mimicry; Aschoff', chain: 'GAS M-protein → Anti-myocardial Ab → Aschoff bodies & Anitschkow caterpillar cells', pearl: 'Jones criteria (migratory polyarthritis, carditis, chorea, erythema marginatum). Prophylaxis: IM Benzathine Penicillin G q3–4w.' }
+        ],
+        links: [
+          { source: 'S_CHEST', target: 'C_STEMI', label: 'Crushing >20m' },
+          { source: 'S_CHEST', target: 'C_DISSECT', label: 'Tearing to back' },
+          { source: 'S_CHEST', target: 'C_PERICARD', label: 'Sharp pleuritic' },
+          { source: 'S_CHEST', target: 'C_AS', label: 'Demand angina' },
+          { source: 'S_BPGAP', target: 'C_DISSECT', label: '>20 mmHg gap' },
+          { source: 'S_LEAN', target: 'C_PERICARD', label: 'Triphasic rub' },
+          { source: 'S_LEAN', target: 'C_STEMI', label: 'Dressler rub' },
+          { source: 'S_SYNCOPE', target: 'C_AS', label: 'Fixed output' },
+          { source: 'S_SYNCOPE', target: 'C_HOCM', label: 'LVOT / VT' },
+          { source: 'S_DYSPNEA', target: 'C_MS', label: 'Hemoptysis + PND' },
+          { source: 'S_DYSPNEA', target: 'C_STEMI', label: 'Acute LVF' },
+          { source: 'S_DYSPNEA', target: 'C_AS', label: 'SAD triad' },
+          { source: 'S_MURMUR', target: 'C_HOCM', label: 'Valsalva LOUDER' },
+          { source: 'S_MURMUR', target: 'C_AS', label: 'Valsalva SOFTER' },
+          { source: 'S_MURMUR', target: 'C_MS', label: 'Loud S1 + OS' },
+          { source: 'S_JVP', target: 'C_TAMP', label: 'Absent y-descent' },
+          { source: 'S_JVP', target: 'C_CP', label: 'Steep y-descent' },
+          { source: 'S_JVP', target: 'C_RVMI', label: 'High JVP + clear lungs' },
+          { source: 'S_PARADOX', target: 'C_TAMP', label: 'Classic >10 mmHg' },
+          { source: 'S_PARADOX', target: 'C_CP', label: 'Less common' },
+          { source: 'S_KUSSMAUL', target: 'C_CP', label: 'Ascites precox' },
+          { source: 'S_KUSSMAUL', target: 'C_RVMI', label: 'RV noncompliance' },
+          { source: 'S_FEVER', target: 'C_IE', label: 'New regurg murmur' },
+          { source: 'S_FEVER', target: 'C_ARF', label: 'Carey Coombs' },
+          { source: 'S_ACRAL', target: 'C_IE', label: 'Osler / Janeway' },
+          { source: 'S_ACRAL', target: 'C_ARF', label: 'Erythema marginatum' },
+          // 6 Dashed-Rose 50/50 Trap Arcs
+          { source: 'C_STEMI', target: 'C_PERICARD', label: '50/50 Trap', isTrap: true, trapDesc: 'STEMI: Focal convex ST↑ + reciprocal ST↓. Pericarditis: Diffuse concave ST↑ + PR depression, relieved leaning forward.' },
+          { source: 'C_STEMI', target: 'C_DISSECT', label: '50/50 Trap', isTrap: true, trapDesc: 'Dissection: Tearing back pain + >20 mmHg arm BP gap; IV Esmolol 1st; thrombolysis is FATAL.' },
+          { source: 'C_AS', target: 'C_HOCM', label: '50/50 Trap', isTrap: true, trapDesc: 'Valsalva/standing makes AS murmur SOFTER and HOCM murmur LOUDER (decreased preload worsens LVOT block).' },
+          { source: 'C_TAMP', target: 'C_CP', label: '50/50 Trap', isTrap: true, trapDesc: 'Tamponade: ABSENT y-descent + pulsus paradoxus + electrical alternans. Constrictive: STEEP y-descent + Kussmaul + pericardial knock.' },
+          { source: 'C_CP', target: 'C_RVMI', label: '50/50 Trap', isTrap: true, trapDesc: 'Both have Kussmaul sign + high JVP; RV MI is acute (RCA ST↑ in V4R, avoid nitrates) vs Constrictive is chronic (TB calcification + knock).' },
+          { source: 'C_IE', target: 'C_ARF', label: '50/50 Trap', isTrap: true, trapDesc: 'IE: Osler (painful) & Janeway (painless) + TEE vegetations. ARF: Migratory polyarthritis + Aschoff bodies + Benzathine Pen G.' }
+        ],
+        anki: [
+          'Effect of Valsalva maneuver on HOCM vs Aortic Stenosis murmur\tHOCM murmur INCREASES (less preload narrows LVOT); AS murmur DECREASES\t02_PYQ_And_50-50_Mistakes',
+          'JVP waveform difference: Cardiac Tamponade vs Constrictive Pericarditis\tTamponade: Prominent x-descent, ABSENT y-descent; Constrictive Pericarditis: Steep y-descent (Friedrich sign) + Kussmaul sign\t02_PYQ_And_50-50_Mistakes',
+          'First-line drug in Aortic Dissection before vasodilators & why\tIV Beta-blocker (Esmolol/Labetalol) to lower HR (<60) & shear stress (dP/dt) before Nitroprusside\t02_PYQ_And_50-50_Mistakes',
+          'Anticoagulation rule in Mitral Stenosis with Atrial Fibrillation\tWarfarin (INR 2–3); DOACs are CONTRAINDICATED in moderate-to-severe rheumatic MS\t02_PYQ_And_50-50_Mistakes'
+        ]
+      },
+
+      RS: {
+        name: 'Respiratory System (RS)',
+        defaultNode: 'S_RS_DYSP',
+        clusters: ['All', 'Acute Dyspnea & Pleura', 'Airways & Cough', 'Granuloma & TB', 'Occupational ILD'],
+        cutoffs: 'COPD FEV1/FVC <0.70 • Asthma rise >=12% & >=200 mL • ARDS PaO2/FiO2 <=300, TV 6 mL/kg • ABPA IgE >1000 • NTEP 2 HRZE + 4 HRE',
+        nodes: [
+          // 11 Symptoms
+          { id: 'S_RS_DYSP', type: 'symptom', label: 'Sudden Dyspnea & Hypoxemia', cluster: 'Acute Dyspnea & Pleura', connector: 'Dead space vs Shunt vs PTX', chain: 'Acute PA block / Alveolar flooding / Pleural collapse → Rapid PaO2 drop & tachypnea', pearl: 'Clear CXR + hypoxemia = PE; bilateral opacities = ARDS; unilateral absent BS + hyperresonance = Tension PTX.' },
+          { id: 'S_RS_PLEUR', type: 'symptom', label: 'Pleuritic Chest Pain', cluster: 'Acute Dyspnea & Pleura', connector: 'Sharp pain worse on inspiration', chain: 'Parietal pleural irritation from wedge infarct or air leak → Inspiratory chest pain', pearl: 'Always pair with percussion & breath sounds to separate PE from Tension Pneumothorax.' },
+          { id: 'S_RS_SHIFT', type: 'symptom', label: 'Tracheal Shift & Absent Breath Sounds', cluster: 'Acute Dyspnea & Pleura', connector: 'Trachea away; needle 5th ICS', chain: 'One-way pleural air valve → Mediastinal shift & IVC kinking → Obstructive shock', pearl: 'Clinical diagnosis — DO NOT wait for CXR! Immediate needle decompression in 5th ICS anterior/mid-axillary line.' },
+          { id: 'S_RS_HEMO', type: 'symptom', label: 'Hemoptysis', cluster: 'Granuloma & TB', connector: 'Bronchial artery erosion (TB)', chain: 'Cavitary erosion (Rasmussen aneurysm) or dilated airway vessels → Frank hemoptysis', pearl: 'TB and Bronchiectasis are top causes in India; PE causes blood-streaked sputum with pleuritic pain.' },
+          { id: 'S_RS_COUGH', type: 'symptom', label: 'Chronic Productive Cough', cluster: 'Airways & Cough', connector: '3-layer foul vs >=3mo/2yr', chain: 'Mucus gland hyperplasia (Reid index >0.4) or necrotizing airway dilation → Chronic sputum', pearl: '3-layered foul sputum + clubbing = Bronchiectasis; >=3 mo/yr for >=2 yrs = Chronic Bronchitis.' },
+          { id: 'S_RS_WHEEZE', type: 'symptom', label: 'Episodic Wheeze & Nocturnal Dyspnea', cluster: 'Airways & Cough', connector: 'Reversible >=12% & >=200mL', chain: 'Airway hyperresponsiveness + smooth muscle spasm → Expiratory polyphonic wheeze', pearl: 'Reversible post-SABA; if refractory asthma + fleeting infiltrates + high IgE -> suspect ABPA.' },
+          { id: 'S_RS_VELCRO', type: 'symptom', label: 'Clubbing & Coarse Velcro Crackles', cluster: 'Occupational ILD', connector: 'Basal fibrosis: IPF & Asbestos', chain: 'Interstitial collagen deposition stiffens alveoli → End-inspiratory snapping crackles + clubbing', pearl: 'Fine end-inspiratory velcro crackles + restrictive PFT (low TLC & DLCO, normal/high FEV1/FVC).' },
+          { id: 'S_RS_BHL', type: 'symptom', label: 'Bilateral Hilar Lymphadenopathy', cluster: 'Granuloma & TB', connector: 'Garland triad vs Ghon complex', chain: 'Granulomatous antigen drainage to hilar & right paratracheal nodes → Symmetrical BHL', pearl: 'Symmetrical BHL + right paratracheal LN = Sarcoidosis (Garland triad); unilateral necrotic = TB.' },
+          { id: 'S_RS_EGG', type: 'symptom', label: 'Eggshell Calcification / Upper Lobe Nodules', cluster: 'Occupational ILD', connector: 'Silica upper lobe + TB risk', chain: 'Birefringent silica phagocytosis → Macrophage lysis → Fibrotic upper-lobe nodules & calcified LN', pearl: 'Pathognomonic CXR pattern of Silicosis; strongly predisposes to Silicotuberculosis.' },
+          { id: 'S_RS_FLEET', type: 'symptom', label: 'Fleeting Infiltrates & Central Bronchiectasis', cluster: 'Airways & Cough', connector: 'Aspergillus + IgE >1000', chain: 'Type I/III hypersensitivity to A. fumigatus → Mucus plugging & proximal airway destruction', pearl: 'Classic radiologic hallmark of ABPA in Asthma or Cystic Fibrosis patients.' },
+          { id: 'S_RS_RUSTY', type: 'symptom', label: 'Fever + Rusty/Foul Sputum', cluster: 'Granuloma & TB', connector: 'Air-fluid level vs Caseation', chain: 'Aspiration anaerobes / necrotizing infection → Putrid sputum + cavitary air-fluid level', pearl: 'Foul-smelling sputum + air-fluid level in right lower lobe = Lung Abscess (DOC: Clindamycin / Ampicillin-Sulbactam).' },
+
+          // 12 Conditions
+          { id: 'C_PE', type: 'condition', label: 'Pulmonary Embolism (PE)', cluster: 'Acute Dyspnea & Pleura', connector: 'CTPA gold; S1Q3T3; Hampton', chain: 'DVT embolus → V/Q = ∞ alveolar dead space → Sudden dyspnea & RV strain', pearl: 'ECG: Sinus tachycardia (MC), S1Q3T3. CXR: Hampton hump & Westermark sign. Gold std: CTPA. Massive PE -> IV Alteplase.' },
+          { id: 'C_PTX', type: 'condition', label: 'Tension Pneumothorax', cluster: 'Acute Dyspnea & Pleura', connector: 'Clinical Dx; 5th ICS needle', chain: 'Pleural flap valve → Rising intrapleural pressure → Mediastinal shift & shock', pearl: 'Immediate needle decompression (5th ICS anterior/mid-axillary in adults) followed by ICD tube.' },
+          { id: 'C_ARDS', type: 'condition', label: 'ARDS', cluster: 'Acute Dyspnea & Pleura', connector: 'Hyaline membranes; 6 mL/kg', chain: 'Diffuse alveolar damage (DAD) → Pink hyaline membranes → Intrapulmonary shunt', pearl: 'Berlin criteria: PaO2/FiO2 <=300, non-cardiogenic. Lung-protective low TV (6 mL/kg PBW) + high PEEP + prone.' },
+          { id: 'C_TB', type: 'condition', label: 'Pulmonary Tuberculosis (NTEP)', cluster: 'Granuloma & TB', connector: 'CBNAAT rpoB; 2HRZE + 4HRE', chain: 'M. tuberculosis → Caseating granuloma + Langhans giant cells → Ghon/Ranke complex', pearl: 'NTEP 1st-line: CBNAAT (GeneXpert) detects M. tb + rpoB Rif resistance in 2 hrs. Regimen: 2 HRZE + 4 HRE + B6.' },
+          { id: 'C_ABSCESS', type: 'condition', label: 'Lung Abscess / Bronchiectasis', cluster: 'Granuloma & TB', connector: 'Signet-ring HRCT; 3-layer sputum', chain: 'Aspiration/post-TB airway destruction → Cavitary air-fluid level or permanent dilation', pearl: 'Bronchiectasis: HRCT signet-ring & tram-track lines, 3-layer foul sputum. Abscess: Clindamycin for anaerobes.' },
+          { id: 'C_EMPH', type: 'condition', label: 'COPD / Emphysema', cluster: 'Airways & Cough', connector: 'Low DLCO; LTOT & stop smoking', chain: 'Smoking (upper centriacinar) or A1AT PiZZ (lower panacinar) → Elastase destroys alveoli', pearl: 'Irreversible FEV1/FVC <0.70, LOW DLCO. ONLY smoking cessation & LTOT (>15h/d) improve survival.' },
+          { id: 'C_CB', type: 'condition', label: 'Chronic Bronchitis', cluster: 'Airways & Cough', connector: 'Normal DLCO; Reid index >0.4', chain: 'Chronic smoking → Mucus gland hyperplasia → Productive cough >=3 mo/yr for >=2 yrs', pearl: 'Normal DLCO (unlike emphysema); blue bloater, secondary polycythemia & cor pulmonale.' },
+          { id: 'C_ASTHMA', type: 'condition', label: 'Bronchial Asthma', cluster: 'Airways & Cough', connector: 'GINA Track 1: ICS+Formoterol', chain: 'IgE Type I (IL-4/5/13) → Charcot-Leyden crystals, Curschmann spirals → Reversible spasm', pearl: 'Spirometry >=12% & >=200 mL FEV1 rise post-BD. GINA Track 1 DOC: Low-dose ICS + Formoterol.' },
+          { id: 'C_ABPA', type: 'condition', label: 'ABPA', cluster: 'Airways & Cough', connector: 'Aspergillus; Pred + Itraconazole', chain: 'A. fumigatus colonization in asthma/CF → IgE >1000 & central bronchiectasis', pearl: 'Fleeting pulmonary infiltrates + eosinophilia + central bronchiectasis. DOC: Oral Prednisolone + Itraconazole.' },
+          { id: 'C_SARCOID', type: 'condition', label: 'Sarcoidosis', cluster: 'Granuloma & TB', connector: 'Naked granuloma; High Ca2+', chain: 'Non-caseating naked granulomas → Schaumann/Asteroid bodies + macrophage 1α-OHase → Hypercalcemia', pearl: 'Garland triad, Heerfordt syndrome (uveitis, parotitis, CN VII), ↑ ACE. DOC: Systemic Corticosteroids.' },
+          { id: 'C_SILICO', type: 'condition', label: 'Silicosis', cluster: 'Occupational ILD', connector: 'Upper lobe; Eggshell; TB risk', chain: 'Mining/sandblasting → Birefringent silica → Upper-lobe nodules & eggshell hilar LN', pearl: 'Impaired macrophage phagolysosome fusion -> markedly increased risk of Silicotuberculosis.' },
+          { id: 'C_ASBEST', type: 'condition', label: 'Asbestosis / IPF', cluster: 'Occupational ILD', connector: 'Lower lobe; Ferruginous bodies', chain: 'Shipyard/insulation → Basal subpleural fibrosis + honeycombing + pleural plaques', pearl: 'Most COMMON malignancy = Bronchogenic carcinoma; Most SPECIFIC = Malignant mesothelioma. IPF Rx: Pirfenidone/Nintedanib.' }
+        ],
+        links: [
+          { source: 'S_RS_DYSP', target: 'C_PE', label: 'Dead space' },
+          { source: 'S_RS_DYSP', target: 'C_PTX', label: 'Obstructive shock' },
+          { source: 'S_RS_DYSP', target: 'C_ARDS', label: 'Refractory shunt' },
+          { source: 'S_RS_PLEUR', target: 'C_PE', label: 'Wedge infarct' },
+          { source: 'S_RS_PLEUR', target: 'C_PTX', label: 'Acute tear' },
+          { source: 'S_RS_SHIFT', target: 'C_PTX', label: '5th ICS needle' },
+          { source: 'S_RS_HEMO', target: 'C_TB', label: 'Rasmussen aneurysm' },
+          { source: 'S_RS_HEMO', target: 'C_ABSCESS', label: 'Bronchial bleed' },
+          { source: 'S_RS_HEMO', target: 'C_PE', label: 'Infarct bleed' },
+          { source: 'S_RS_COUGH', target: 'C_CB', label: '>=3mo / 2yr' },
+          { source: 'S_RS_COUGH', target: 'C_ABSCESS', label: '3-layer foul' },
+          { source: 'S_RS_WHEEZE', target: 'C_ASTHMA', label: 'Reversible' },
+          { source: 'S_RS_WHEEZE', target: 'C_EMPH', label: 'Fixed obstruction' },
+          { source: 'S_RS_WHEEZE', target: 'C_ABPA', label: 'Refractory asthma' },
+          { source: 'S_RS_VELCRO', target: 'C_ASBEST', label: 'Basal fibrosis' },
+          { source: 'S_RS_VELCRO', target: 'C_ABSCESS', label: 'Clubbing + coarse' },
+          { source: 'S_RS_BHL', target: 'C_SARCOID', label: 'Garland triad' },
+          { source: 'S_RS_BHL', target: 'C_TB', label: 'Ghon complex' },
+          { source: 'S_RS_EGG', target: 'C_SILICO', label: 'Hilar eggshell' },
+          { source: 'S_RS_FLEET', target: 'C_ABPA', label: 'Central bronchiectasis' },
+          { source: 'S_RS_RUSTY', target: 'C_ABSCESS', label: 'Air-fluid level' },
+          { source: 'S_RS_RUSTY', target: 'C_TB', label: 'Caseous cavity' },
+          // 6 Dashed-Rose 50/50 Trap Arcs
+          { source: 'C_PE', target: 'C_PTX', label: '50/50 Trap', isTrap: true, trapDesc: 'PE: Clear CXR + normal percussion + CTPA gold std. Tension PTX: Hyperresonant + absent BS + tracheal shift away -> 5th ICS needle.' },
+          { source: 'C_TB', target: 'C_SARCOID', label: '50/50 Trap', isTrap: true, trapDesc: 'TB: Caseating granulomas + Langhans giant cells + CBNAAT(+). Sarcoidosis: Non-caseating naked granulomas + Schaumann/Asteroid bodies + ↑Ca2+.' },
+          { source: 'C_SILICO', target: 'C_ASBEST', label: '50/50 Trap', isTrap: true, trapDesc: 'Silicosis: UPPER lobe + eggshell LN + TB risk. Asbestosis: LOWER lobe + plaques + MC Ca = Bronchogenic (most specific = Mesothelioma).' },
+          { source: 'C_EMPH', target: 'C_CB', label: '50/50 Trap', isTrap: true, trapDesc: 'Emphysema: LOW DLCO (alveolar capillary loss), pink puffer. Chronic Bronchitis: NORMAL DLCO, blue bloater.' },
+          { source: 'C_ASTHMA', target: 'C_ABPA', label: '50/50 Trap', isTrap: true, trapDesc: 'ABPA adds Aspergillus sensitization, IgE >1000, fleeting infiltrates, and central bronchiectasis -> Prednisolone + Itraconazole.' },
+          { source: 'C_ARDS', target: 'C_PE', label: '50/50 Trap', isTrap: true, trapDesc: 'ARDS: Diffuse bilateral opacities + PaO2/FiO2 <=300 (shunt) -> 6 mL/kg TV. PE: Clear CXR (dead space) -> CTPA & anticoagulation.' }
+        ],
+        anki: [
+          'Only two interventions proven to improve survival in COPD\t1. Smoking cessation  2. Long-term oxygen therapy (LTOT >15 hours/day)\t02_PYQ_And_50-50_Mistakes',
+          'Sarcoidosis granuloma inclusions & mechanism of hypercalcemia\tSchaumann bodies & Asteroid bodies; macrophage 1-alpha-hydroxylase converts 25-OH to active 1,25-(OH)2 Vitamin D\t02_PYQ_And_50-50_Mistakes',
+          'Most common malignancy vs most specific malignancy in Asbestosis\tMost common: Bronchogenic carcinoma; Most specific: Malignant mesothelioma\t02_PYQ_And_50-50_Mistakes',
+          'ARDS Berlin PaO2/FiO2 cutoff & lung-protective tidal volume\tPaO2/FiO2 <= 300 mmHg (non-cardiogenic); Low tidal volume 6 mL/kg predicted body weight + PEEP\t02_PYQ_And_50-50_Mistakes'
+        ]
+      },
+
+      CNS: {
+        name: 'Central Nervous System (CNS)',
+        defaultNode: 'S_CNS_THUNDER',
+        clusters: ['All', 'Headache & Bleeds', 'Stroke & Meningitis', 'Demyelination & NMJ', 'Movement & Encephalitis'],
+        cutoffs: 'IV Alteplase <4.5h (BP <185/110) • Bacterial CSF Glu <40% blood • TBM 2 HRZE + 7–10 HRE + Steroids • CSW = Hypovolemic (Give NS!)',
+        nodes: [
+          // 11 Symptoms
+          { id: 'S_CNS_THUNDER', type: 'symptom', label: 'Thunderclap Headache & Meningism', cluster: 'Headache & Bleeds', connector: 'Worst headache; NCCT first', chain: 'Berry aneurysm rupture → Blood in basal cisterns → Sudden peak-at-onset headache + neck stiffness', pearl: 'NCCT Brain first (>95% sensitive <6h); if negative, do LP for xanthochromia.' },
+          { id: 'S_CNS_LUCID', type: 'symptom', label: 'Lucid Interval & Uncal Herniation', cluster: 'Headache & Bleeds', connector: 'Pterion MMA; blown CN III', chain: 'Temporal bone fracture → MMA arterial bleed → Brief awake interval → Rapid uncal herniation', pearl: 'Ipsilateral blown pupil (CN III) + contralateral hemiparesis.' },
+          { id: 'S_CNS_CHRONIC', type: 'symptom', label: 'Chronic Headache & Fluctuating Confusion', cluster: 'Headache & Bleeds', connector: 'Atrophy stretches bridging veins', chain: 'Cerebral atrophy → Minor trauma tears bridging veins → Slow venous subdural accumulation', pearl: 'Classic in elderly, alcoholics, and patients on anticoagulants.' },
+          { id: 'S_CNS_HEMI', type: 'symptom', label: 'Acute Hemiparesis & Aphasia', cluster: 'Stroke & Meningitis', connector: 'MCA face/arm; ACA leg', chain: 'Arterial occlusion → Territory ischemia → Sudden contralateral weakness + cortical signs', pearl: 'Dominant MCA = Broca/Wernicke aphasia; PCA = homonymous hemianopia with macular sparing.' },
+          { id: 'S_CNS_FEVER', type: 'symptom', label: 'Fever + Neck Stiffness + Photophobia', cluster: 'Stroke & Meningitis', connector: 'Kernig/Brudzinski; CSF profile', chain: 'Meningeal inflammation → Nerve root irritation → Fever, nuchal rigidity & photophobia', pearl: 'Start empiric IV antibiotics + dexamethasone BEFORE CT/LP if focal deficit or papilledema.' },
+          { id: 'S_CNS_CN6', type: 'symptom', label: 'CN VI Palsy & Hydrocephalus', cluster: 'Stroke & Meningitis', connector: 'Basal exudates trap CN VI', chain: 'Thick basal meningeal exudates → CN VI entrapment + CSF outflow block → Hydrocephalus', pearl: 'Subacute fever + weight loss + CN VI palsy strongly favors Tubercular Meningitis (TBM).' },
+          { id: 'S_CNS_INO', type: 'symptom', label: 'Optic Neuritis & INO (MLF)', cluster: 'Demyelination & NMJ', connector: 'Uhthoff heat; MLF adduction', chain: 'CNS oligodendrocyte demyelination → Painful vision loss (RAPD) + impaired adduction (INO)', pearl: 'INO = ipsilateral adduction failure + contralateral abducting nystagmus; Uhthoff = worsens with heat.' },
+          { id: 'S_CNS_ASC', type: 'symptom', label: 'Ascending Flaccid Paralysis & Areflexia', cluster: 'Demyelination & NMJ', connector: 'Post-C. jejuni; absent reflexes', chain: 'Anti-GM1 molecular mimicry → Schwann cell demyelination → Symmetric ascending LMN areflexia', pearl: 'Monitor FVC closely for diaphragmatic failure and autonomic arrhythmias.' },
+          { id: 'S_CNS_PTOSIS', type: 'symptom', label: 'Fatigable Ptosis & Diplopia (Worse Evening)', cluster: 'Demyelination & NMJ', connector: 'Ice pack test improves MG', chain: 'Postsynaptic AChR loss → Progressive NMJ fatigue → Evening ocular/bulbar weakness', pearl: 'Ice pack test inhibits AChE and transiently improves ptosis; check CT chest for thymoma.' },
+          { id: 'S_CNS_TREMOR', type: 'symptom', label: 'Resting Pill-Rolling Tremor & Rigidity', cluster: 'Movement & Encephalitis', connector: 'TRAP; asymmetric onset', chain: 'Substantia nigra dopamine loss → Indirect pathway overactivity → Resting tremor & cogwheel rigidity', pearl: 'Micrographia, masked facies, festinating gait, and early anosmia.' },
+          { id: 'S_CNS_HYPONA', type: 'symptom', label: 'Neurologic Hyponatremia (SIADH vs CSW)', cluster: 'Movement & Encephalitis', connector: 'Volume splits SIADH vs CSW', chain: 'CNS insult → Excess ADH (euvolemic SIADH) vs BNP natriuresis (hypovolemic CSW)', pearl: 'Fluid restricting CSW in SAH triggers cerebral vasospasm and stroke — give Normal Saline!' },
+
+          // 12 Conditions
+          { id: 'C_SAH', type: 'condition', label: 'Subarachnoid Hemorrhage (SAH)', cluster: 'Headache & Bleeds', connector: 'ACom berry; Nimodipine', chain: 'Berry aneurysm rupture (MC: ACom; ADPKD) → Basal cistern blood → Vasospasm days 4–14', pearl: 'NCCT star-shaped bleed; LP xanthochromia. DOC to prevent vasospasm: Nimodipine.' },
+          { id: 'C_EDH', type: 'condition', label: 'Epidural Hematoma (EDH)', cluster: 'Headache & Bleeds', connector: 'Biconvex; stops at sutures', chain: 'Middle meningeal artery tear → High-pressure arterial bleed → Lucid interval', pearl: 'NCCT: Biconvex (lens) shape that DOES NOT cross suture lines. Emergent craniotomy.' },
+          { id: 'C_SDH', type: 'condition', label: 'Subdural Hematoma (SDH)', cluster: 'Headache & Bleeds', connector: 'Crescentic; crosses sutures', chain: 'Bridging vein tear → Venous bleed between dura & arachnoid → Fluctuating sensorium', pearl: 'NCCT: Crescent-shaped hematoma that CROSSES suture lines (stopped by falx/tentorium).' },
+          { id: 'C_STROKE', type: 'condition', label: 'Ischemic Stroke (MCA/ACA/PCA)', cluster: 'Stroke & Meningitis', connector: 'NCCT first; tPA <4.5h', chain: 'Thromboembolism → Focal ischemia & penumbra → Territory-specific motor/speech loss', pearl: 'NCCT first to exclude bleed; IV Alteplase/Tenecteplase <4.5h (BP <185/110); Aspirin after 24h.' },
+          { id: 'C_BACT', type: 'condition', label: 'Acute Bacterial Meningitis', cluster: 'Stroke & Meningitis', connector: 'S. pneumo; PMN; Glu <40%', chain: 'Hematogenous meningeal invasion → Purulent exudate → Fever, neck stiffness, AMS', pearl: 'CSF: Neutrophils, protein >100, glucose <40% blood. Rx: IV Ceftriaxone + Vancomycin + Dexamethasone.' },
+          { id: 'C_TBM', type: 'condition', label: 'Tubercular Meningitis (TBM)', cluster: 'Stroke & Meningitis', connector: 'Cobweb CSF; ADA↑; 2HRZE+10HRE', chain: 'Rich focus rupture → Thick basal exudates → CN VI palsy, hydrocephalus & SIADH', pearl: 'CSF: Lymphocytes, cobweb coagulum, high ADA, CBNAAT. NTEP: 2 HRZE + 7–10 HRE + Steroids.' },
+          { id: 'C_MS', type: 'condition', label: 'Multiple Sclerosis (MS)', cluster: 'Demyelination & NMJ', connector: 'Dawson fingers; Oligoclonal IgG', chain: 'CNS oligodendrocyte demyelination (HLA-DRB1*1501) → Disseminated in space & time', pearl: 'MRI Dawson fingers + CSF oligoclonal IgG bands. Acute relapse: IV Methylprednisolone.' },
+          { id: 'C_GBS', type: 'condition', label: 'Guillain-Barré Syndrome (GBS)', cluster: 'Demyelination & NMJ', connector: 'Albuminocytologic; IVIG/PLEX', chain: 'Post-C. jejuni peripheral Schwann demyelination → Ascending flaccid areflexia', pearl: 'CSF: High protein, normal WBC. DOC: IVIG or Plasmapheresis (corticosteroids DO NOT work).' },
+          { id: 'C_MG', type: 'condition', label: 'Myasthenia Gravis (MG)', cluster: 'Demyelination & NMJ', connector: 'Postsynaptic AChR; Pyridostigmine', chain: 'Anti-AChR IgG + thymoma → Fatigable ocular/bulbar weakness worse in evening', pearl: 'Decremental RNS; DOC: Pyridostigmine + thymectomy. Avoid aminoglycosides/MgSO4.' },
+          { id: 'C_LEMS', type: 'condition', label: 'Lambert-Eaton Syndrome (LEMS)', cluster: 'Demyelination & NMJ', connector: 'Presynaptic VGCC; SCLC', chain: 'Anti-P/Q-VGCC Ab (SCLC) → Proximal leg weakness that IMPROVES with repeated use', pearl: 'High-frequency RNS shows INCREMENTAL response (>100% CMAP). DOC: Amifampridine (3,4-DAP).' },
+          { id: 'C_PARK', type: 'condition', label: "Parkinson's Disease", cluster: 'Movement & Encephalitis', connector: 'SNpc Lewy; Levodopa+Carbidopa', chain: 'Substantia nigra pars compacta loss → α-synuclein Lewy bodies → TRAP signs', pearl: 'DOC: Levodopa + Carbidopa (peripheral DDC inhibitor); Pramipexole/Ropinirole in younger patients.' },
+          { id: 'C_HSV', type: 'condition', label: 'Viral Encephalitis (HSV-1)', cluster: 'Movement & Encephalitis', connector: 'Temporal lobe; IV Acyclovir', chain: 'HSV-1 reactivation → Hemorrhagic necrosis of temporal lobes → Fever, seizures, personality change', pearl: 'MRI: Asymmetric medial temporal T2 hyperintensity; CSF: RBCs + lymphocytes + HSV PCR. DOC: IV Acyclovir.' }
+        ],
+        links: [
+          { source: 'S_CNS_THUNDER', target: 'C_SAH', label: 'Berry aneurysm' },
+          { source: 'S_CNS_THUNDER', target: 'C_BACT', label: 'Acute meningism' },
+          { source: 'S_CNS_LUCID', target: 'C_EDH', label: 'MMA arterial' },
+          { source: 'S_CNS_CHRONIC', target: 'C_SDH', label: 'Bridging veins' },
+          { source: 'S_CNS_HEMI', target: 'C_STROKE', label: 'MCA / ACA / PCA' },
+          { source: 'S_CNS_HEMI', target: 'C_SDH', label: 'Mass effect' },
+          { source: 'S_CNS_FEVER', target: 'C_BACT', label: 'Acute PMN CSF' },
+          { source: 'S_CNS_FEVER', target: 'C_TBM', label: 'Subacute CSF' },
+          { source: 'S_CNS_FEVER', target: 'C_HSV', label: 'Temporal seizures' },
+          { source: 'S_CNS_CN6', target: 'C_TBM', label: 'Basal exudates' },
+          { source: 'S_CNS_INO', target: 'C_MS', label: 'MLF + Optic nerve' },
+          { source: 'S_CNS_ASC', target: 'C_GBS', label: 'Areflexic LMN' },
+          { source: 'S_CNS_PTOSIS', target: 'C_MG', label: 'Worsens evening' },
+          { source: 'S_CNS_PTOSIS', target: 'C_LEMS', label: 'Improves with use' },
+          { source: 'S_CNS_TREMOR', target: 'C_PARK', label: 'TRAP signs' },
+          { source: 'S_CNS_HYPONA', target: 'C_SAH', label: 'CSW → Give NS' },
+          { source: 'S_CNS_HYPONA', target: 'C_TBM', label: 'SIADH → Restrict' },
+          // 6 Dashed-Rose 50/50 Trap Arcs
+          { source: 'C_EDH', target: 'C_SDH', label: '50/50 Trap', isTrap: true, trapDesc: 'EDH: Biconvex (lens), stops at sutures (MMA). SDH: Crescentic, crosses sutures (bridging veins).' },
+          { source: 'C_BACT', target: 'C_TBM', label: '50/50 Trap', isTrap: true, trapDesc: 'Bacterial: PMNs, Glu <40%. TBM: Lymphocytes, cobweb coagulum, high ADA, CN VI palsy -> 2HRZE + 7–10 HRE + Steroids.' },
+          { source: 'C_MS', target: 'C_GBS', label: '50/50 Trap', isTrap: true, trapDesc: 'MS: CNS (oligodendrocytes), Dawson fingers, Steroids. GBS: PNS (Schwann), albuminocytologic dissociation, IVIG/PLEX (NO steroids).' },
+          { source: 'C_MG', target: 'C_LEMS', label: '50/50 Trap', isTrap: true, trapDesc: 'MG: Postsynaptic AChR, worsens with use, thymoma. LEMS: Presynaptic VGCC, improves with use, SCLC.' },
+          { source: 'C_SAH', target: 'C_BACT', label: '50/50 Trap', isTrap: true, trapDesc: 'Both have sudden headache + neck stiffness; SAH is maximal at onset with NCCT blood/xanthochromia vs Meningitis has high fever + PMN CSF.' },
+          { source: 'C_STROKE', target: 'C_SDH', label: '50/50 Trap', isTrap: true, trapDesc: 'Both cause acute/subacute hemiparesis; NCCT Brain FIRST rules out SDH/bleed before giving IV Alteplase!' }
+        ],
+        anki: [
+          'CT shape & suture rule: Epidural Hematoma (EDH) vs Subdural Hematoma (SDH)\tEDH: Biconvex/lens, does NOT cross sutures (MMA); SDH: Crescentic, CROSSES sutures (bridging veins)\t02_PYQ_And_50-50_Mistakes',
+          'Myasthenia Gravis vs Lambert-Eaton (LEMS): Antibody target & effect of use\tMG: Postsynaptic AChR Ab, worsens with use, thymoma; LEMS: Presynaptic VGCC Ab, improves with use, SCLC\t02_PYQ_And_50-50_Mistakes',
+          'Hyponatremia in SAH (CSW) vs TBM (SIADH): Volume status & treatment trap\tCSW: Hypovolemic (high BNP) -> give Normal Saline; SIADH: Euvolemic (high ADH) -> fluid restriction\t02_PYQ_And_50-50_Mistakes',
+          'Drug of choice to prevent cerebral vasospasm after Subarachnoid Hemorrhage (SAH)\tNimodipine (dihydropyridine calcium channel blocker)\t02_PYQ_And_50-50_Mistakes'
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. PERSISTENT STATE ('inicet_master_web_v3') & MODEL CONFIG
+    // =========================================================================
+    const LS_KEY = 'inicet_master_web_v3';
+    const LS_MODEL_KEY = 'inicet_master_web_v3_model';
+    const LS_API_KEY = 'inicet_gemini_api_key';
+
+    const MODEL_META = {
+      'gemini-3.8-flash':       { short: '⚡ 3.8 Flash', cls: '' },
+      'gemini-3.1-pro-preview': { short: '🧠 3.1 Pro',   cls: 'pro' },
+      'gemini-2.5-flash':       { short: '🔄 2.5 Flash', cls: 'compat' }
+    };
+
+    function createEmptyUserState() {
+      return {
+        customNodes: { CVS: [], RS: [], CNS: [] },
+        customLinks: { CVS: [], RS: [], CNS: [] },
+        completed: { CVS: {}, RS: {}, CNS: {} },
+        pinned: { CVS: [], RS: [], CNS: [] },
+        scratch: { CVS: '', RS: '', CNS: '' }
+      };
+    }
+
+    function loadUserState() {
+      const def = createEmptyUserState();
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (!raw) return def;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return def;
+        ['CVS', 'RS', 'CNS'].forEach(sys => {
+          if (Array.isArray(p.customNodes?.[sys])) def.customNodes[sys] = p.customNodes[sys].filter(n => n && n.id && n.label);
+          if (Array.isArray(p.customLinks?.[sys])) def.customLinks[sys] = p.customLinks[sys].filter(l => l && l.source && l.target);
+          if (p.completed?.[sys] && typeof p.completed[sys] === 'object') def.completed[sys] = p.completed[sys];
+          if (Array.isArray(p.pinned?.[sys])) def.pinned[sys] = p.pinned[sys];
+          if (typeof p.scratch?.[sys] === 'string') def.scratch[sys] = p.scratch[sys];
+        });
+        return def;
+      } catch (e) { return def; }
+    }
+
+    function loadSavedModel() {
+      try {
+        const m = localStorage.getItem(LS_MODEL_KEY);
+        if (m && MODEL_META[m]) return m;
+      } catch (e) {}
+      return 'gemini-3.8-flash';
+    }
+
+    let userState = loadUserState();
+    let selectedModel = loadSavedModel();
+
+    function persistState() {
+      try { localStorage.setItem(LS_KEY, JSON.stringify(userState)); } catch (e) {}
+    }
+
+    function getSysNodes(sysKey = currentSys) {
+      return [...(BASE_SYSTEMS[sysKey]?.nodes || []), ...(userState.customNodes[sysKey] || [])];
+    }
+
+    function getSysLinks(sysKey = currentSys) {
+      return [...(BASE_SYSTEMS[sysKey]?.links || []), ...(userState.customLinks[sysKey] || [])];
+    }
+
+    // Runtime state
+    let currentSys = 'CVS';
+    let activeCluster = 'All';
+    let checklistFilter = 'all';
+    let depthMode = 'FULL';
+    let recallMode = false;
+    let sweepMode = false;
+    let revealedIds = new Set();
+    let selectedNodeId = null;
+    let highlightPairIds = null; // For highlighting a 50/50 pair from Rapid Strip
+    let breadcrumbs = [];
+    let lastUndoAction = null;
+
+    // SVG Viewport in 1000x700 viewBox units
+    const VB_W = 1000, VB_H = 700;
+    let viewX = 0, viewY = 0, viewScale = 1;
+    let simNodes = [], simLinks = [];
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svgEl = document.getElementById('graph-svg');
+    const viewportG = document.getElementById('viewport-group');
+    const linksLayer = document.getElementById('links-layer');
+    const linkLabelsLayer = document.getElementById('link-labels-layer');
+    const nodesLayer = document.getElementById('nodes-layer');
+    const sweepTooltip = document.getElementById('sweep-tooltip');
+
+    let nodeDomMap = new Map();
+    let linkDomList = [];
+    let chatHistory = [];
+
+    // =========================================================================
+    // 3. SYSTEM, SIDEBAR & TAB SWITCHING
+    // =========================================================================
+    function switchSystem(sysKey) {
+      if (!BASE_SYSTEMS[sysKey]) sysKey = 'CVS';
+      currentSys = sysKey;
+      activeCluster = 'All';
+      highlightPairIds = null;
+      revealedIds.clear();
+      selectedNodeId = BASE_SYSTEMS[sysKey].defaultNode;
+      revealedIds.add(selectedNodeId);
+      breadcrumbs = [selectedNodeId];
+
+      ['CVS', 'RS', 'CNS'].forEach(k => {
+        document.getElementById(`sys-${k}`).classList.toggle('active', k === sysKey);
+      });
+
+      renderClusterBar();
+      buildGraph();
+      renderChecklistAndAccordions();
+      selectNode(selectedNodeId, false, false);
+    }
+
+    function switchSideTab(tab) {
+      document.getElementById('stab-notes').classList.toggle('active', tab === 'notes');
+      document.getElementById('stab-ai').classList.toggle('active', tab === 'ai');
+      document.getElementById('panel-notes').classList.toggle('active', tab === 'notes');
+      document.getElementById('panel-ai').classList.toggle('active', tab === 'ai');
+    }
+
+    function toggleSidebar() {
+      const ws = document.getElementById('workspace');
+      const collapsed = ws.classList.toggle('sidebar-collapsed');
+      document.getElementById('sidebar-toggle-btn').textContent = collapsed ? '‹' : '›';
+    }
+
+    function toggleMobileExpand() {
+      const ws = document.getElementById('workspace');
+      const exp = ws.classList.toggle('mobile-expanded');
+      document.getElementById('mobile-expand-btn').textContent = exp ? '⤡' : '⤢';
+    }
+
+    function renderClusterBar() {
+      const set = new Set(BASE_SYSTEMS[currentSys].clusters);
+      getSysNodes().forEach(n => { if (n.cluster) set.add(n.cluster); });
+      document.getElementById('cluster-bar').innerHTML = Array.from(set).map(c =>
+        `<button class="cluster-chip ${activeCluster === c ? 'active' : ''}" onclick="setCluster('${escapeHTML(c)}')">${escapeHTML(c)}</button>`
+      ).join('');
+    }
+
+    function setCluster(c) {
+      activeCluster = c;
+      highlightPairIds = null;
+      renderClusterBar();
+      buildGraph();
+      if (!nodeDomMap.has(selectedNodeId) && simNodes.length) selectedNodeId = simNodes[0].id;
+      if (selectedNodeId) selectNode(selectedNodeId, false, false);
+    }
+
+    function setDepth(mode) {
+      depthMode = mode;
+      highlightPairIds = null;
+      ['1', '2', 'FULL'].forEach(m => {
+        document.getElementById(`depth-${m}`).classList.toggle('active', m === mode);
+      });
+      updateHighlight();
+    }
+
+    function toggleSweepMode() {
+      sweepMode = !sweepMode;
+      document.getElementById('sweep-btn').classList.toggle('sweep-active', sweepMode);
+      svgEl.classList.toggle('sweep-cursor', sweepMode);
+      if (!sweepMode) hideSweepTooltip();
+      showToast(sweepMode ? 'Sweep Mode ON — Glide finger over nodes' : 'Sweep Mode OFF — Pan/Drag normal');
+    }
+
+    // =========================================================================
+    // 4. DETERMINISTIC CONCENTRIC LAYOUT + 80 SYNCHRONOUS TICKS + AUTO-FIT
+    // =========================================================================
+    function buildGraph() {
+      let nodes = getSysNodes();
+      let links = getSysLinks();
+
+      if (activeCluster !== 'All') {
+        const keep = new Set(nodes.filter(n => n.cluster === activeCluster).map(n => n.id));
+        nodes = nodes.filter(n => keep.has(n.id));
+        links = links.filter(l => keep.has(l.source) && keep.has(l.target));
+      }
+
+      const cx = VB_W / 2, cy = VB_H / 2;
+      const syms = nodes.filter(n => n.type === 'symptom');
+      const conds = nodes.filter(n => n.type === 'condition');
+
+      const posMap = new Map();
+      syms.forEach((s, i) => {
+        const a = (i / Math.max(1, syms.length)) * Math.PI * 2 - Math.PI / 2;
+        posMap.set(s.id, { x: cx + Math.cos(a) * 180, y: cy + Math.sin(a) * 135 });
+      });
+      conds.forEach((c, i) => {
+        const a = (i / Math.max(1, conds.length)) * Math.PI * 2 - Math.PI / 2 + 0.14;
+        posMap.set(c.id, { x: cx + Math.cos(a) * 365, y: cy + Math.sin(a) * 255 });
+      });
+
+      simNodes = nodes.map(n => {
+        const p = posMap.get(n.id) || { x: cx, y: cy };
+        return { ...n, x: p.x, y: p.y, vx: 0, vy: 0, r: n.type === 'condition' ? 21 : 19 };
+      });
+
+      const byId = new Map(simNodes.map(n => [n.id, n]));
+      simLinks = links
+        .map(l => ({ ...l, sourceNode: byId.get(l.source), targetNode: byId.get(l.target) }))
+        .filter(l => l.sourceNode && l.targetNode);
+
+      runSynchronousRelaxation(80);
+      renderSVG();
+      fitView();
+    }
+
+    function runSynchronousRelaxation(ticks) {
+      const cx = VB_W / 2, cy = VB_H / 2;
+      const padX = 76, padY = 64;
+      const len = simNodes.length;
+
+      for (let t = 0; t < ticks; t++) {
+        const alpha = 1 - t / (ticks + 10);
+
+        for (let i = 0; i < len; i++) {
+          const a = simNodes[i];
+          for (let j = i + 1; j < len; j++) {
+            const b = simNodes[j];
+            let dx = b.x - a.x, dy = b.y - a.y;
+            let distSq = dx * dx + dy * dy;
+            if (distSq < 1) { dx = 1; dy = 1; distSq = 2; }
+            const dist = Math.sqrt(distSq);
+
+            const repulse = (7600 / distSq) * alpha;
+            const fx = (dx / dist) * repulse, fy = (dy / dist) * repulse;
+            a.vx -= fx; a.vy -= fy;
+            b.vx += fx; b.vy += fy;
+
+            const minDist = a.r + b.r + 62;
+            if (dist < minDist) {
+              const push = (minDist - dist) * 0.28;
+              const px = (dx / dist) * push, py = (dy / dist) * push;
+              a.x -= px; a.y -= py;
+              b.x += px; b.y += py;
+            }
+          }
+        }
+
+        for (let i = 0; i < simLinks.length; i++) {
+          const l = simLinks[i];
+          const a = l.sourceNode, b = l.targetNode;
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+          const target = l.isTrap ? 185 : 165;
+          const k = l.isTrap ? 0.014 : 0.038;
+          const diff = (dist - target) * k * alpha;
+          const fx = (dx / dist) * diff, fy = (dy / dist) * diff;
+          a.vx += fx; a.vy += fy;
+          b.vx -= fx; b.vy -= fy;
+        }
+
+        for (let i = 0; i < len; i++) {
+          const n = simNodes[i];
+          const dx = n.x - cx, dy = n.y - cy;
+          const d = Math.sqrt(dx * dx + dy * dy) || 1;
+          const desiredR = n.type === 'symptom' ? 180 : 335;
+          const pull = (desiredR - d) * 0.025 * alpha;
+          n.vx += (dx / d) * pull;
+          n.vy += (dy / d) * pull;
+
+          n.vx *= 0.72; n.vy *= 0.72;
+          n.x = Math.max(padX, Math.min(VB_W - padX, n.x + n.vx));
+          n.y = Math.max(padY, Math.min(VB_H - padY, n.y + n.vy));
+        }
+      }
+    }
+
+    function createSVG(tag, attrs = {}) {
+      const el = document.createElementNS(svgNS, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      return el;
+    }
+
+    function renderSVG() {
+      linksLayer.innerHTML = '';
+      linkLabelsLayer.innerHTML = '';
+      nodesLayer.innerHTML = '';
+      nodeDomMap.clear();
+      linkDomList = [];
+
+      simLinks.forEach(l => {
+        const path = createSVG('path', {
+          class: 'link-line', fill: 'none',
+          stroke: l.isTrap ? '#fb7185' : '#334155',
+          'stroke-width': l.isTrap ? '2.2' : '1.6',
+          'stroke-opacity': l.isTrap ? '0.9' : '0.6'
+        });
+        if (l.isTrap) {
+          path.setAttribute('stroke-dasharray', '6,4');
+          path.setAttribute('filter', 'url(#rose-glow)');
+        }
+        linksLayer.appendChild(path);
+
+        let labelEl = null;
+        if (l.label) {
+          labelEl = createSVG('text', {
+            class: 'link-label', 'font-size': '9.5',
+            fill: l.isTrap ? '#fda4af' : '#cbd5e1'
+          });
+          labelEl.textContent = l.label;
+          linkLabelsLayer.appendChild(labelEl);
+        }
+        linkDomList.push({ link: l, path, labelEl });
+      });
+
+      const doneMap = userState.completed[currentSys] || {};
+
+      simNodes.forEach(n => {
+        const g = createSVG('g', { class: 'node-group', 'data-id': n.id });
+        const isSym = n.type === 'symptom';
+        let shape;
+
+        if (isSym) {
+          shape = createSVG('circle', {
+            class: 'node-shape', r: n.r,
+            fill: '#451a03',
+            stroke: n.isCustom ? '#c084fc' : '#f59e0b',
+            'stroke-width': '2.5'
+          });
+        } else {
+          const s = n.r * 1.85;
+          shape = createSVG('rect', {
+            class: 'node-shape', x: -s / 2, y: -s / 2, width: s, height: s, rx: 10, ry: 10,
+            fill: '#083344',
+            stroke: n.isCustom ? '#c084fc' : '#06b6d4',
+            'stroke-width': '2.5'
+          });
+        }
+
+        // Emerald completion ring + tiny checkmark badge
+        const doneRing = createSVG('circle', {
+          r: n.r + 5, fill: 'none', stroke: '#10b981', 'stroke-width': '2.2',
+          'stroke-dasharray': '4,2', opacity: doneMap[n.id] ? '1' : '0', 'pointer-events': 'none'
+        });
+        const doneBadgeG = createSVG('g', {
+          transform: `translate(${n.r - 2}, ${-n.r + 2})`,
+          opacity: doneMap[n.id] ? '1' : '0',
+          'pointer-events': 'none'
+        });
+        doneBadgeG.appendChild(createSVG('circle', { r: 7.5, fill: '#10b981', stroke: '#0b1120', 'stroke-width': '1.5' }));
+        const doneTick = createSVG('text', {
+          'text-anchor': 'middle', dy: '0.35em', fill: '#0b1120', 'font-size': '9.5', 'font-weight': '900'
+        });
+        doneTick.textContent = '✓';
+        doneBadgeG.appendChild(doneTick);
+
+        const badgeIcon = createSVG('text', {
+          'text-anchor': 'middle', dy: '0.36em',
+          fill: isSym ? '#fbbf24' : '#67e8f9',
+          'font-size': '11.5', 'font-weight': '900', 'pointer-events': 'none'
+        });
+
+        const labelText = createSVG('text', { class: 'node-label', 'font-size': '10.8' });
+
+        g.appendChild(doneRing);
+        g.appendChild(shape);
+        g.appendChild(badgeIcon);
+        g.appendChild(doneBadgeG);
+        g.appendChild(labelText);
+        nodesLayer.appendChild(g);
+
+        g.addEventListener('pointerdown', (e) => onNodePointerDown(e, n));
+        g.addEventListener('pointerenter', (e) => {
+          if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
+            showSweepTooltip(n, e.clientX, e.clientY);
+          }
+        });
+        g.addEventListener('pointerleave', () => {
+          if (!sweepMode) hideSweepTooltip();
+        });
+
+        nodeDomMap.set(n.id, { node: n, g, shape, badgeIcon, labelText, doneRing, doneBadgeG });
+      });
+
+      updatePositions();
+      refreshNodeLabels();
+      updateHighlight();
+    }
+
+    function updatePositions() {
+      for (let i = 0; i < linkDomList.length; i++) {
+        const { link, path, labelEl } = linkDomList[i];
+        const x1 = link.sourceNode.x, y1 = link.sourceNode.y;
+        const x2 = link.targetNode.x, y2 = link.targetNode.y;
+        if (link.isTrap) {
+          const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+          const dx = x2 - x1, dy = y2 - y1, dist = Math.hypot(dx, dy) || 1;
+          const cx = mx - (dy / dist) * 28, cy = my + (dx / dist) * 28;
+          path.setAttribute('d', `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+          if (labelEl) {
+            labelEl.setAttribute('x', (0.25 * x1 + 0.5 * cx + 0.25 * x2).toFixed(1));
+            labelEl.setAttribute('y', (0.25 * y1 + 0.5 * cy + 0.25 * y2 - 4).toFixed(1));
+          }
+        } else {
+          path.setAttribute('d', `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+          if (labelEl) {
+            labelEl.setAttribute('x', ((x1 + x2) / 2).toFixed(1));
+            labelEl.setAttribute('y', ((y1 + y2) / 2 - 4).toFixed(1));
+          }
+        }
+      }
+      nodeDomMap.forEach(({ node, g }) => g.setAttribute('transform', `translate(${node.x.toFixed(1)},${node.y.toFixed(1)})`));
+    }
+
+    function isMaskedNode(node) { return recallMode && !revealedIds.has(node.id); }
+
+    function refreshNodeLabels() {
+      nodeDomMap.forEach(({ node, badgeIcon, labelText }) => {
+        const masked = isMaskedNode(node);
+        badgeIcon.textContent = masked ? '?' : (node.type === 'symptom' ? 'S' : 'C');
+
+        labelText.innerHTML = '';
+        const text = masked ? '?' : node.label;
+        const words = text.split(/\s+/);
+        let lines = [], cur = '';
+        words.forEach(w => {
+          if ((cur + ' ' + w).trim().length > 17 && cur.length > 0) {
+            lines.push(cur.trim()); cur = w;
+          } else { cur = (cur + ' ' + w).trim(); }
+        });
+        if (cur) lines.push(cur);
+        if (lines.length > 2) lines = [lines[0], lines.slice(1).join(' ').slice(0, 16) + '…'];
+
+        lines.forEach((ln, idx) => {
+          const ts = createSVG('tspan', { x: 0, y: node.r + 15 + idx * 12.5 });
+          ts.textContent = ln;
+          labelText.appendChild(ts);
+        });
+      });
+      updateRecallUI();
+    }
+
+    function refreshCompletionBadges() {
+      const doneMap = userState.completed[currentSys] || {};
+      nodeDomMap.forEach(({ node, doneRing, doneBadgeG }) => {
+        const isDone = !!doneMap[node.id];
+        doneRing.setAttribute('opacity', isDone ? '1' : '0');
+        doneBadgeG.setAttribute('opacity', isDone ? '1' : '0');
+      });
+    }
+
+    // =========================================================================
+    // 5. SELECTION, HIGHLIGHTING, BREADCRUMBS & UNIFIED NODE INFO CARD
+    // =========================================================================
+    function getHopSets(rootId) {
+      const hop1 = new Set([rootId]);
+      simLinks.forEach(l => {
+        if (l.sourceNode.id === rootId) hop1.add(l.targetNode.id);
+        if (l.targetNode.id === rootId) hop1.add(l.sourceNode.id);
+      });
+      const hop2 = new Set();
+      if (depthMode === '2') {
+        simLinks.forEach(l => {
+          if (l.isTrap) return;
+          if (hop1.has(l.sourceNode.id) && !hop1.has(l.targetNode.id)) hop2.add(l.targetNode.id);
+          if (hop1.has(l.targetNode.id) && !hop1.has(l.sourceNode.id)) hop2.add(l.sourceNode.id);
+        });
+      }
+      return { hop1, hop2 };
+    }
+
+    function updateHighlight() {
+      if (highlightPairIds) {
+        const [a, b] = highlightPairIds;
+        nodeDomMap.forEach(({ node, g, shape }) => {
+          const hit = node.id === a || node.id === b;
+          g.style.opacity = hit ? '1' : '0.15';
+          shape.setAttribute('stroke-width', hit ? '4.2' : '2.2');
+        });
+        linkDomList.forEach(({ link, path, labelEl }) => {
+          const hit = (link.sourceNode.id === a && link.targetNode.id === b) || (link.sourceNode.id === b && link.targetNode.id === a);
+          path.style.opacity = hit ? '1' : '0.07';
+          if (labelEl) labelEl.style.opacity = hit ? '1' : '0';
+        });
+        return;
+      }
+
+      const { hop1, hop2 } = selectedNodeId ? getHopSets(selectedNodeId) : { hop1: new Set(), hop2: new Set() };
+
+      nodeDomMap.forEach(({ node, g, shape }) => {
+        const isSel = node.id === selectedNodeId;
+        if (depthMode === 'FULL' || !selectedNodeId) {
+          g.style.opacity = '1';
+        } else if (isSel || hop1.has(node.id)) {
+          g.style.opacity = '1';
+        } else if (hop2.has(node.id)) {
+          g.style.opacity = '0.52';
+        } else {
+          g.style.opacity = '0.14';
+        }
+        shape.setAttribute('stroke-width', isSel ? '4.2' : (hop1.has(node.id) ? '3' : '2.3'));
+        shape.setAttribute('filter', isSel ? (node.type === 'symptom' ? 'url(#amber-glow)' : 'url(#cyan-glow)') : 'none');
+      });
+
+      linkDomList.forEach(({ link, path, labelEl }) => {
+        const s = link.sourceNode.id, t = link.targetNode.id;
+        const direct = selectedNodeId && (s === selectedNodeId || t === selectedNodeId);
+        const hop2Link = depthMode === '2' && !link.isTrap && ((hop1.has(s) && hop2.has(t)) || (hop1.has(t) && hop2.has(s)));
+
+        if (direct) {
+          path.style.opacity = '1';
+          if (labelEl) labelEl.style.opacity = '1';
+        } else if (depthMode === 'FULL') {
+          path.style.opacity = link.isTrap ? '0.85' : '0.42';
+          if (labelEl) labelEl.style.opacity = '0';
+        } else if (hop2Link) {
+          path.style.opacity = '0.45';
+          if (labelEl) labelEl.style.opacity = '0';
+        } else {
+          path.style.opacity = '0.07';
+          if (labelEl) labelEl.style.opacity = '0';
+        }
+      });
+    }
+
+    function selectNode(nodeId, pushCrumb = true, centerView = false, scrollInfoIntoView = false) {
+      const entry = nodeDomMap.get(nodeId);
+      if (!entry) return;
+      const node = entry.node;
+
+      highlightPairIds = null;
+      selectedNodeId = nodeId;
+      revealedIds.add(nodeId);
+      if (recallMode) refreshNodeLabels();
+
+      if (pushCrumb) {
+        const idx = breadcrumbs.indexOf(nodeId);
+        if (idx !== -1) breadcrumbs = breadcrumbs.slice(0, idx + 1);
+        else { breadcrumbs.push(nodeId); if (breadcrumbs.length > 6) breadcrumbs.shift(); }
+      }
+
+      renderBreadcrumbs();
+      updateHighlight();
+      renderNodeInfoCard(node);
+      highlightActiveChecklistRow(nodeId);
+      document.getElementById('ai-context-badge').textContent = `Context: ${currentSys} • ${node.label}`;
+
+      if (centerView) centerOnNode(node);
+      if (scrollInfoIntoView) {
+        document.getElementById('notes-scroll').scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function renderBreadcrumbs() {
+      const bar = document.getElementById('breadcrumb-bar');
+      const map = new Map(getSysNodes().map(n => [n.id, n]));
+      let html = `<span class="crumb-prefix">Trail:</span>`;
+      breadcrumbs.forEach((id, i) => {
+        const n = map.get(id);
+        if (!n) return;
+        if (i > 0) html += `<span style="color:var(--text-muted)">→</span>`;
+        html += `<button class="crumb-chip ${n.type}" onclick="selectNode('${n.id}', true, true, false)">${escapeHTML(n.label)}</button>`;
+      });
+      bar.innerHTML = html;
+    }
+
+    function renderNodeInfoCard(node) {
+      const isSym = node.type === 'symptom';
+      const badge = document.getElementById('ni-badge');
+      badge.className = `type-badge ${node.type}`;
+      badge.textContent = isSym ? 'SYMPTOM / SIGN' : 'CONDITION / DISEASE';
+
+      const cBadge = document.getElementById('ni-custom-badge');
+      cBadge.style.display = node.isCustom ? 'inline-block' : 'none';
+      cBadge.textContent = node.isAI ? 'AI NODE' : 'CUSTOM';
+
+      document.getElementById('ni-del-btn').style.display = node.isCustom ? 'inline-flex' : 'none';
+      document.getElementById('ni-title').textContent = node.label;
+      document.getElementById('ni-margin').textContent = node.connector || '—';
+      document.getElementById('ni-chain').textContent = node.chain || '—';
+      document.getElementById('ni-pearl').textContent = node.pearl || '—';
+
+      const isDone = !!(userState.completed[currentSys]?.[node.id]);
+      document.getElementById('ni-complete-chk').checked = isDone;
+      document.getElementById('ni-complete-text').textContent = isDone ? '✓ Completed' : 'Mark as Completed';
+
+      // 50/50 Trap Discriminators & Linked Nodes
+      const traps = [];
+      const linked = [];
+      simLinks.forEach(l => {
+        if (l.sourceNode.id === node.id || l.targetNode.id === node.id) {
+          const other = l.sourceNode.id === node.id ? l.targetNode : l.sourceNode;
+          if (l.isTrap) traps.push({ other, desc: l.trapDesc || l.label || 'High-yield 50/50 look-alike' });
+          else linked.push({ other, rel: l.label || '' });
+        }
+      });
+
+      const trapsWrap = document.getElementById('ni-traps-wrap');
+      if (traps.length) {
+        trapsWrap.style.display = 'block';
+        document.getElementById('ni-traps-list').innerHTML = traps.map(({ other, desc }) => `
+          <div class="trap-card">
+            <div class="trap-card-desc">${escapeHTML(desc)}</div>
+            <button class="trap-jump-pill" onclick="selectNode('${other.id}', true, true, true)">Jump to ${escapeHTML(isMaskedNode(other) ? '?' : other.label)} →</button>
+          </div>`).join('');
+      } else {
+        trapsWrap.style.display = 'none';
+      }
+
+      document.getElementById('ni-links-head').textContent = isSym ? '🔗 Linked Conditions (Tap to Jump)' : '🔗 Linked Symptoms (Tap to Jump)';
+      document.getElementById('ni-links-chips').innerHTML = linked.map(({ other, rel }) =>
+        `<button class="link-chip ${other.type}" onclick="selectNode('${other.id}', true, true, true)">${escapeHTML(isMaskedNode(other) ? '?' : other.label)}${rel ? ` • ${escapeHTML(rel)}` : ''}</button>`
+      ).join('') || `<span style="font-size:11px;color:var(--text-muted);">No direct links in current filter.</span>`;
+    }
+
+    function toggleCompletion(nodeId, isChecked) {
+      if (!nodeId) return;
+      if (!userState.completed[currentSys]) userState.completed[currentSys] = {};
+      userState.completed[currentSys][nodeId] = !!isChecked;
+      persistState();
+      refreshCompletionBadges();
+      renderChecklistAndAccordions();
+      if (selectedNodeId === nodeId && nodeDomMap.has(nodeId)) {
+        document.getElementById('ni-complete-chk').checked = !!isChecked;
+        document.getElementById('ni-complete-text').textContent = isChecked ? '✓ Completed' : 'Mark as Completed';
+      }
+    }
+
+    function setChecklistFilter(f) {
+      checklistFilter = f;
+      ['all', 'condition', 'symptom'].forEach(k => {
+        document.getElementById(`clf-${k}`).classList.toggle('active', k === f);
+      });
+      renderChecklistAndAccordions();
+    }
+
+    function renderChecklistAndAccordions() {
+      const allNodes = getSysNodes();
+      const doneMap = userState.completed[currentSys] || {};
+      const doneCount = allNodes.filter(n => doneMap[n.id]).length;
+      const pct = allNodes.length ? Math.round((doneCount / allNodes.length) * 100) : 0;
+
+      document.getElementById('cl-sys-heading').textContent = `1-Page Revision & Checklist — ${currentSys}`;
+      document.getElementById('cl-progress-text').textContent = `${doneCount} / ${allNodes.length} Completed • ${pct}%`;
+      document.getElementById('cl-progress-fill').style.width = `${pct}%`;
+
+      const filtered = checklistFilter === 'all' ? allNodes : allNodes.filter(n => n.type === checklistFilter);
+
+      document.getElementById('checklist-rows').innerHTML = filtered.map(n => {
+        const isDone = !!doneMap[n.id];
+        const isAct = selectedNodeId === n.id;
+        return `
+          <div id="cl-row-${n.id}" class="cl-row ${isAct ? 'active-row' : ''} ${isDone ? 'done-row' : ''}">
+            <label class="cl-check-zone" onclick="event.stopPropagation()">
+              <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleCompletion('${n.id}', this.checked)" />
+            </label>
+            <div class="cl-body-zone" onclick="handleChecklistRowClick('${n.id}')">
+              <div class="cl-body-top">
+                <span class="cl-dot ${n.type}"></span>
+                <span class="cl-name">${escapeHTML(n.label)}</span>
+                ${isDone ? `<span class="cl-done-tag">✓ Completed</span>` : ''}
+              </div>
+              <div class="cl-sub">${escapeHTML(n.connector || '')}</div>
+            </div>
+          </div>`;
+      }).join('');
+
+      // System 50/50 Rapid Strip Accordion
+      const nodeMap = new Map(allNodes.map(n => [n.id, n]));
+      const trapLinks = getSysLinks().filter(l => l.isTrap);
+      document.getElementById('acc-traps-body').innerHTML = trapLinks.map(l => {
+        const a = nodeMap.get(l.source)?.label || l.source;
+        const b = nodeMap.get(l.target)?.label || l.target;
+        return `<button class="rapid-trap-row" onclick="highlightTrapPair('${l.source}', '${l.target}')">
+          <strong>${escapeHTML(a)} ↔ ${escapeHTML(b)}:</strong> ${escapeHTML(l.trapDesc || l.label)}
+        </button>`;
+      }).join('');
+
+      document.getElementById('acc-cutoffs-text').textContent = BASE_SYSTEMS[currentSys].cutoffs;
+
+      const pinned = userState.pinned[currentSys] || [];
+      document.getElementById('pinned-notes-list').innerHTML = pinned.map((txt, i) => `
+        <div class="pinned-item">
+          <span>${escapeHTML(txt)}</span>
+          <button class="icon-btn del" style="min-width:20px;height:20px;padding:0;" onclick="deletePinnedNote(${i})">✕</button>
+        </div>`).join('');
+
+      document.getElementById('scratchpad').value = userState.scratch[currentSys] || '';
+      updateScratchpadMeta();
+    }
+
+    function updateScratchpadMeta() {
+      const pinsCount = (userState.pinned[currentSys] || []).length;
+      const charsCount = (userState.scratch[currentSys] || '').length;
+      const label = `${pinsCount} pin${pinsCount === 1 ? '' : 's'} • ${charsCount} chars`;
+      const topMeta = document.getElementById('scratch-top-meta');
+      const liveMeta = document.getElementById('scratchpad-live-meta');
+      if (topMeta) topMeta.textContent = label;
+      if (liveMeta) liveMeta.textContent = label;
+    }
+
+    function jumpToScratchpad() {
+      const card = document.getElementById('scratchpadCard');
+      const ta = document.getElementById('scratchpad');
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (ta) setTimeout(() => ta.focus({ preventScroll: true }), 260);
+    }
+
+    function handleChecklistRowClick(nodeId) {
+      if (activeCluster !== 'All' && !nodeDomMap.has(nodeId)) {
+        activeCluster = 'All';
+        renderClusterBar();
+        buildGraph();
+      }
+      selectNode(nodeId, true, true, true);
+    }
+
+    function highlightActiveChecklistRow(nodeId) {
+      document.querySelectorAll('.cl-row').forEach(el => el.classList.remove('active-row'));
+      const row = document.getElementById(`cl-row-${nodeId}`);
+      if (row) row.classList.add('active-row');
+    }
+
+    function highlightTrapPair(idA, idB) {
+      if (activeCluster !== 'All' && (!nodeDomMap.has(idA) || !nodeDomMap.has(idB))) {
+        activeCluster = 'All';
+        renderClusterBar();
+        buildGraph();
+      }
+      highlightPairIds = [idA, idB];
+      updateHighlight();
+      const nA = nodeDomMap.get(idA)?.node;
+      if (nA) renderNodeInfoCard(nA);
+      showToast('Highlighting 50/50 Trap Pair');
+    }
+
+    document.getElementById('scratchpad').addEventListener('input', (e) => {
+      userState.scratch[currentSys] = e.target.value;
+      persistState();
+      updateScratchpadMeta();
+    });
+
+    function addPinnedNote(text) {
+      if (!userState.pinned[currentSys]) userState.pinned[currentSys] = [];
+      userState.pinned[currentSys].unshift(text);
+      persistState();
+      renderChecklistAndAccordions();
+      showToast('Pinned to Scratchpad');
+    }
+
+    function deletePinnedNote(idx) {
+      userState.pinned[currentSys].splice(idx, 1);
+      persistState();
+      renderChecklistAndAccordions();
+    }
+
+    function pinSelectedToNotes() {
+      const node = nodeDomMap.get(selectedNodeId)?.node;
+      if (!node) return;
+      addPinnedNote(`${node.label} [${node.connector}]: ${node.pearl}`);
+    }
+
+    function deleteSelectedCustomNode() {
+      const node = nodeDomMap.get(selectedNodeId)?.node;
+      if (!node || !node.isCustom) return;
+      userState.customNodes[currentSys] = (userState.customNodes[currentSys] || []).filter(n => n.id !== node.id);
+      userState.customLinks[currentSys] = (userState.customLinks[currentSys] || []).filter(l => l.source !== node.id && l.target !== node.id);
+      persistState();
+      selectedNodeId = BASE_SYSTEMS[currentSys].defaultNode;
+      breadcrumbs = [selectedNodeId];
+      renderClusterBar();
+      buildGraph();
+      renderChecklistAndAccordions();
+      selectNode(selectedNodeId, false, false);
+      showToast(`Deleted "${node.label}"`);
+    }
+
+    function toggleRecallMode() {
+      recallMode = !recallMode;
+      revealedIds.clear();
+      if (selectedNodeId) revealedIds.add(selectedNodeId);
+      refreshNodeLabels();
+      if (selectedNodeId && nodeDomMap.has(selectedNodeId)) renderNodeInfoCard(nodeDomMap.get(selectedNodeId).node);
+    }
+
+    function revealAllNodes() {
+      simNodes.forEach(n => revealedIds.add(n.id));
+      refreshNodeLabels();
+      if (selectedNodeId && nodeDomMap.has(selectedNodeId)) renderNodeInfoCard(nodeDomMap.get(selectedNodeId).node);
+    }
+
+    function updateRecallUI() {
+      const btn = document.getElementById('recall-btn');
+      const label = document.getElementById('recall-label');
+      const banner = document.getElementById('recall-banner');
+      const total = simNodes.length;
+      const rev = simNodes.filter(n => !isMaskedNode(n)).length;
+      btn.classList.toggle('active', recallMode);
+      banner.classList.toggle('visible', recallMode);
+      label.textContent = recallMode ? `Recall (${rev}/${total})` : 'Active Recall';
+      document.getElementById('recall-banner-text').textContent = `Active Recall ON (${rev}/${total} revealed)`;
+    }
+
+    // =========================================================================
+    // 6. TOUCH, SWIPE, SWEEP-OVER, PAN, PINCH-ZOOM & NODE DRAG
+    // =========================================================================
+    let activePointers = new Map(), draggingNode = null, dragStart = { x: 0, y: 0 }, dragMoved = false;
+    let isPanning = false, isSweeping = false, panStart = { x: 0, y: 0, vx: 0, vy: 0 }, lastPinch = null;
+    let lastSweptId = null;
+
+    function applyTransform() {
+      viewportG.setAttribute('transform', `translate(${viewX.toFixed(1)},${viewY.toFixed(1)}) scale(${viewScale.toFixed(3)})`);
+    }
+
+    function clientToViewBox(clientX, clientY) {
+      const pt = svgEl.createSVGPoint();
+      pt.x = clientX; pt.y = clientY;
+      const ctm = svgEl.getScreenCTM();
+      if (!ctm) return { x: VB_W / 2, y: VB_H / 2 };
+      const res = pt.matrixTransform(ctm.inverse());
+      return { x: res.x, y: res.y };
+    }
+
+    function clientToGraph(clientX, clientY) {
+      const vb = clientToViewBox(clientX, clientY);
+      return { x: (vb.x - viewX) / viewScale, y: (vb.y - viewY) / viewScale };
+    }
+
+    function showSweepTooltip(node, clientX, clientY) {
+      const paneRect = document.getElementById('canvas-pane').getBoundingClientRect();
+      const masked = isMaskedNode(node);
+      document.getElementById('sweep-tt-title').textContent = masked ? 'Tap to Reveal' : node.label;
+      document.getElementById('sweep-tt-conn').textContent = masked ? 'Active Recall Mode' : (node.connector || '');
+      let left = clientX - paneRect.left + 14;
+      let top = clientY - paneRect.top - 48;
+      if (left + 220 > paneRect.width) left = clientX - paneRect.left - 220;
+      if (top < 10) top = clientY - paneRect.top + 18;
+      sweepTooltip.style.left = `${left}px`;
+      sweepTooltip.style.top = `${top}px`;
+      sweepTooltip.classList.add('visible');
+    }
+
+    function hideSweepTooltip() {
+      sweepTooltip.classList.remove('visible');
+    }
+
+    function hitTestSweepNode(clientX, clientY) {
+      const gPt = clientToGraph(clientX, clientY);
+      let closest = null, bestDist = 42;
+      for (let i = 0; i < simNodes.length; i++) {
+        const n = simNodes[i];
+        const d = Math.hypot(n.x - gPt.x, n.y - gPt.y);
+        if (d < n.r + 18 && d < bestDist) {
+          bestDist = d;
+          closest = n;
+        }
+      }
+      if (closest) {
+        showSweepTooltip(closest, clientX, clientY);
+        if (closest.id !== lastSweptId) {
+          lastSweptId = closest.id;
+          selectNode(closest.id, false, false, false);
+        }
+      } else {
+        hideSweepTooltip();
+      }
+    }
+
+    function onNodePointerDown(e, node) {
+      e.stopPropagation();
+      svgEl.setPointerCapture(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (sweepMode && activePointers.size === 1) {
+        isSweeping = true;
+        hitTestSweepNode(e.clientX, e.clientY);
+        return;
+      }
+
+      if (activePointers.size === 1) {
+        draggingNode = node;
+        dragStart = { x: e.clientX, y: e.clientY };
+        dragMoved = false;
+      } else {
+        draggingNode = null;
+        lastPinch = getPinchDist();
+      }
+    }
+
+    svgEl.addEventListener('pointerdown', (e) => {
+      svgEl.setPointerCapture(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (sweepMode && activePointers.size === 1) {
+        isSweeping = true;
+        hitTestSweepNode(e.clientX, e.clientY);
+        return;
+      }
+
+      if (activePointers.size === 1 && !draggingNode) {
+        isPanning = true; dragMoved = false;
+        const vb = clientToViewBox(e.clientX, e.clientY);
+        panStart = { x: vb.x, y: vb.y, vx: viewX, vy: viewY };
+      } else if (activePointers.size === 2) {
+        isPanning = false; isSweeping = false; draggingNode = null;
+        lastPinch = getPinchDist();
+      }
+    });
+
+    svgEl.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 2) {
+        const d = getPinchDist();
+        if (lastPinch && d > 10) {
+          const pts = Array.from(activePointers.values());
+          const mid = clientToViewBox((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
+          zoomAtVB(d / lastPinch, mid.x, mid.y);
+        }
+        lastPinch = d; return;
+      }
+
+      if (isSweeping) {
+        hitTestSweepNode(e.clientX, e.clientY);
+        return;
+      }
+
+      if (draggingNode) {
+        if (Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) > 5) dragMoved = true;
+        const gPt = clientToGraph(e.clientX, e.clientY);
+        draggingNode.x = gPt.x;
+        draggingNode.y = gPt.y;
+        updatePositions();
+      } else if (isPanning) {
+        const vb = clientToViewBox(e.clientX, e.clientY);
+        viewX = panStart.vx + (vb.x - panStart.x);
+        viewY = panStart.vy + (vb.y - panStart.y);
+        applyTransform();
+      }
+    });
+
+    function onPointerEnd(e) {
+      const wasDrag = draggingNode;
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) lastPinch = null;
+
+      if (isSweeping) {
+        isSweeping = false;
+        lastSweptId = null;
+        hideSweepTooltip();
+        return;
+      }
+
+      if (wasDrag) {
+        draggingNode = null;
+        if (!dragMoved) selectNode(wasDrag.id, true, false, false);
+      } else {
+        isPanning = false;
+      }
+    }
+
+    svgEl.addEventListener('pointerup', onPointerEnd);
+    svgEl.addEventListener('pointercancel', onPointerEnd);
+    svgEl.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const vb = clientToViewBox(e.clientX, e.clientY);
+      zoomAtVB(e.deltaY < 0 ? 1.12 : 0.89, vb.x, vb.y);
+    }, { passive: false });
+
+    function getPinchDist() {
+      const pts = Array.from(activePointers.values());
+      return pts.length < 2 ? null : Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    }
+
+    function zoomAtVB(factor, vx, vy) {
+      const ns = Math.min(2.5, Math.max(0.45, viewScale * factor));
+      const ratio = ns / viewScale;
+      viewX = vx - (vx - viewX) * ratio;
+      viewY = vy - (vy - viewY) * ratio;
+      viewScale = ns;
+      applyTransform();
+    }
+
+    function zoomBy(factor) { zoomAtVB(factor, VB_W / 2, VB_H / 2); }
+
+    function fitView() {
+      viewX = 0; viewY = 0; viewScale = 1;
+      applyTransform();
+    }
+
+    function centerOnNode(node) {
+      viewScale = Math.max(viewScale, 1.05);
+      viewX = VB_W / 2 - node.x * viewScale;
+      viewY = VB_H / 2 - node.y * viewScale;
+      applyTransform();
+    }
+
+    // =========================================================================
+    // 7. MANUAL "+ ADD NODE" & "+ LINK" MODAL (100% OFFLINE)
+    // =========================================================================
+    function openAddNodeModal(tab = 'create', preselectSourceId = null, prefillTitle = '') {
+      const clusters = new Set(BASE_SYSTEMS[currentSys].clusters.filter(c => c !== 'All'));
+      getSysNodes().forEach(n => { if (n.cluster) clusters.add(n.cluster); });
+      document.getElementById('mn-cluster-list').innerHTML = Array.from(clusters).map(c => `<option value="${escapeHTML(c)}"></option>`).join('');
+
+      document.getElementById('form-create-node').reset();
+      document.getElementById('mn-cluster').value = activeCluster !== 'All' ? activeCluster : Array.from(clusters)[0] || 'Custom';
+      if (prefillTitle) document.getElementById('mn-label').value = prefillTitle;
+      document.getElementById('mn-search').value = '';
+      renderConnectChecklist();
+
+      const all = getSysNodes();
+      const opts = all.map(n => `<option value="${n.id}">${escapeHTML(n.label)} (${n.type === 'symptom' ? 'Symptom' : 'Condition'})</option>`).join('');
+      document.getElementById('wn-source').innerHTML = opts;
+      document.getElementById('wn-target').innerHTML = opts;
+      if (preselectSourceId) document.getElementById('wn-source').value = preselectSourceId;
+      else if (selectedNodeId) document.getElementById('wn-source').value = selectedNodeId;
+      document.getElementById('wn-label').value = '';
+      document.getElementById('wn-trap').checked = false;
+
+      switchAddTab(tab);
+      document.getElementById('modal-backdrop').classList.add('open');
+      document.getElementById('add-node-modal').classList.add('open');
+    }
+
+    function switchAddTab(tab) {
+      document.getElementById('mtab-create').classList.toggle('active', tab === 'create');
+      document.getElementById('mtab-wire').classList.toggle('active', tab === 'wire');
+      document.getElementById('form-create-node').style.display = tab === 'create' ? 'flex' : 'none';
+      document.getElementById('form-wire-nodes').style.display = tab === 'wire' ? 'flex' : 'none';
+    }
+
+    function renderConnectChecklist() {
+      const q = document.getElementById('mn-search').value.trim().toLowerCase();
+      const all = getSysNodes().filter(n => !q || n.label.toLowerCase().includes(q));
+      const syms = all.filter(n => n.type === 'symptom');
+      const conds = all.filter(n => n.type === 'condition');
+
+      const renderGroup = (title, list) => {
+        if (!list.length) return '';
+        return `<div class="chk-group-label">${title}</div>` + list.map(n => `
+          <div class="chk-row">
+            <label class="chk-main">
+              <input type="checkbox" class="mn-conn-chk" value="${n.id}" onchange="toggleChkExtra('${n.id}', this.checked)" />
+              <span>${escapeHTML(n.label)}</span>
+            </label>
+            <div id="chk-extra-${n.id}" class="chk-extra">
+              <input id="chk-lbl-${n.id}" type="text" placeholder="Optional link label..." />
+              <label style="display:flex;align-items:center;gap:4px;font-size:10.5px;color:#fda4af;white-space:nowrap;">
+                <input id="chk-trap-${n.id}" type="checkbox" style="accent-color:#f43f5e;" /> 50/50
+              </label>
+            </div>
+          </div>`).join('');
+      };
+
+      document.getElementById('mn-checklist').innerHTML =
+        renderGroup('Symptoms / Signs', syms) + renderGroup('Conditions / Diseases', conds) ||
+        `<div style="font-size:11px;color:var(--text-muted);padding:6px;">No matching nodes</div>`;
+    }
+
+    function toggleChkExtra(id, checked) {
+      const el = document.getElementById(`chk-extra-${id}`);
+      if (el) el.classList.toggle('open', checked);
+    }
+
+    function submitManualNode(e) {
+      e.preventDefault();
+      const type = document.getElementById('mn-type').value;
+      const cluster = document.getElementById('mn-cluster').value.trim() || 'Custom';
+      const label = document.getElementById('mn-label').value.trim();
+      const connector = document.getElementById('mn-connector').value.trim();
+      const chain = document.getElementById('mn-chain').value.trim();
+      const pearl = document.getElementById('mn-pearl').value.trim();
+      if (!label) return;
+
+      const id = `CUST_${Date.now()}`;
+      const newNode = { id, label, type, cluster, connector, chain, pearl, isCustom: true, isAI: false };
+      const newLinks = [];
+      document.querySelectorAll('.mn-conn-chk:checked').forEach(chk => {
+        const tid = chk.value;
+        const lbl = (document.getElementById(`chk-lbl-${tid}`)?.value || '').trim();
+        const isTrap = !!document.getElementById(`chk-trap-${tid}`)?.checked;
+        newLinks.push({ source: id, target: tid, label: lbl || (isTrap ? '50/50 Trap' : ''), isTrap, trapDesc: isTrap ? (lbl || 'Custom 50/50 trap') : undefined });
+      });
+
+      userState.customNodes[currentSys].push(newNode);
+      userState.customLinks[currentSys].push(...newLinks);
+      persistState();
+
+      closeAllModals();
+      activeCluster = 'All';
+      renderClusterBar();
+      buildGraph();
+      renderChecklistAndAccordions();
+      selectNode(id, true, true, true);
+      showToast(`Added "${label}" to live graph!`);
+    }
+
+    function submitWireNodes(e) {
+      e.preventDefault();
+      const source = document.getElementById('wn-source').value;
+      const target = document.getElementById('wn-target').value;
+      const label = document.getElementById('wn-label').value.trim();
+      const isTrap = document.getElementById('wn-trap').checked;
+      if (!source || !target || source === target) { showToast('Pick two different nodes'); return; }
+
+      userState.customLinks[currentSys].push({ source, target, label: label || (isTrap ? '50/50 Trap' : ''), isTrap, trapDesc: isTrap ? (label || 'Custom 50/50 trap') : undefined });
+      persistState();
+      closeAllModals();
+      buildGraph();
+      renderChecklistAndAccordions();
+      selectNode(source, false, false, false);
+      showToast('Connected nodes on graph!');
+    }
+
+    // =========================================================================
+    // 8. TAB 2: GEMINI MODEL SWITCHER, AI AUTO-NODE GENERATOR & AI TUTOR
+    // =========================================================================
+    function setAIModel(modelId) {
+      if (!MODEL_META[modelId]) return;
+      selectedModel = modelId;
+      try { localStorage.setItem(LS_MODEL_KEY, modelId); } catch (e) {}
+      syncModelBadges();
+      showToast(`Switched to ${MODEL_META[modelId].short}`);
+    }
+
+    function syncModelBadges() {
+      const meta = MODEL_META[selectedModel] || MODEL_META['gemini-3.8-flash'];
+      const sel = document.getElementById('ai-model-select');
+      if (sel) sel.value = selectedModel;
+      const pill = document.getElementById('ai-gen-model-pill');
+      if (pill) { pill.textContent = meta.short; pill.className = `model-pill ${meta.cls}`.trim(); }
+    }
+
+    function toggleApiKeyPopover() {
+      const pop = document.getElementById('api-key-popover');
+      if (pop.classList.toggle('open')) {
+        try { document.getElementById('api-key-input').value = localStorage.getItem(LS_API_KEY) || ''; } catch (e) {}
+      }
+    }
+
+    function saveApiKey() {
+      const val = document.getElementById('api-key-input').value.trim();
+      try { if (val) localStorage.setItem(LS_API_KEY, val); else localStorage.removeItem(LS_API_KEY); } catch (e) {}
+      document.getElementById('api-key-popover').classList.remove('open');
+      showToast(val ? 'API Key saved locally' : 'Using preview runtime key');
+    }
+
+    function clearSavedApiKey() {
+      try { localStorage.removeItem(LS_API_KEY); } catch (e) {}
+      document.getElementById('api-key-input').value = '';
+      document.getElementById('api-key-popover').classList.remove('open');
+      showToast('API Key cleared');
+    }
+
+    function getActiveApiKey() {
+      try { const k = localStorage.getItem(LS_API_KEY); if (k && k.trim()) return k.trim(); } catch (e) {}
+      return "";
+    }
+
+    async function callGeminiWithBackoff(systemPrompt, userQuery, expectJSON = false) {
+      const apiKey = getActiveApiKey();
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{ parts: [{ text: userQuery }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] }
+      };
+      if (expectJSON) payload.generationConfig = { responseMimeType: "application/json" };
+
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) {
+            const err = new Error(`HTTP ${res.status}`);
+            err.status = res.status;
+            if (res.status === 403 || res.status === 404) throw err;
+            throw err;
+          }
+          const data = await res.json();
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) return text;
+          throw new Error('Empty response');
+        } catch (err) {
+          if (err.status === 403 || err.status === 404 || attempt === delays.length) throw err;
+          await new Promise(r => setTimeout(r, delays[attempt]));
+        }
+      }
+    }
+
+    async function generateAINode() {
+      const inputEl = document.getElementById('ai-gen-input');
+      const topic = inputEl.value.trim();
+      const reqType = document.getElementById('ai-gen-type').value;
+      const btn = document.getElementById('ai-gen-btn');
+      const statusEl = document.getElementById('ai-gen-status');
+
+      if (!topic) { showToast('Enter a condition or symptom name first'); return; }
+
+      btn.disabled = true;
+      btn.textContent = 'Generating & Wiring…';
+      statusEl.classList.remove('visible');
+
+      const existing = getSysNodes();
+      const existingList = existing.map(n => `${n.id}: ${n.label} (${n.type})`).join('\n');
+      const clusters = BASE_SYSTEMS[currentSys].clusters.filter(c => c !== 'All').join(', ');
+
+      const sysPrompt = `You are an expert Indian PG medical exam (INI-CET / NEET PG) knowledge graph builder calibrated to Harrison, Robbins, KD Tripathi, NTEP, and BTR.
+Return ONLY valid raw JSON with this exact schema:
+{"label":"string","type":"condition"|"symptom","cluster":"string","connector":"4-word BTR connector","chain":"A -> B -> C","pearl":"Concise INI-CET pearl","links":[{"targetId":"existing_id","label":"short relation","isTrap":false,"trapDesc":"1-line discriminator if isTrap true"}]}`;
+
+      const userPrompt = `System: ${BASE_SYSTEMS[currentSys].name}
+Topic: "${topic}"
+Type: ${reqType === 'auto' ? 'choose best (condition or symptom)' : reqType}
+Clusters: ${clusters}
+Existing nodes (ONLY use targetId values from this list):
+${existingList}
+Connect to 2–4 relevant existing nodes (include 1 isTrap:true if there is a classic 50/50 look-alike).`;
+
+      try {
+        const raw = await callGeminiWithBackoff(sysPrompt, userPrompt, true);
+        const parsed = JSON.parse(raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim());
+        const validIds = new Set(existing.map(n => n.id));
+        const newId = `AI_${Date.now()}`;
+        const newNode = {
+          id: newId,
+          label: String(parsed.label || topic).slice(0, 60),
+          type: parsed.type === 'symptom' ? 'symptom' : 'condition',
+          cluster: String(parsed.cluster || BASE_SYSTEMS[currentSys].clusters[1] || 'Custom'),
+          connector: String(parsed.connector || 'High-yield INI-CET pearl').slice(0, 48),
+          chain: String(parsed.chain || 'Pathology -> Clinical sign -> DOC'),
+          pearl: String(parsed.pearl || 'Added via AI Auto-Node Generator.'),
+          isCustom: true,
+          isAI: true
+        };
+
+        const validLinks = [];
+        if (Array.isArray(parsed.links)) {
+          parsed.links.forEach(l => {
+            if (l && validIds.has(l.targetId)) {
+              validLinks.push({
+                source: newId, target: l.targetId,
+                label: String(l.label || (l.isTrap ? '50/50 Trap' : '')).slice(0, 26),
+                isTrap: !!l.isTrap,
+                trapDesc: l.isTrap ? String(l.trapDesc || l.label || '50/50 look-alike') : undefined
+              });
+            }
+          });
+        }
+        if (!validLinks.length && selectedNodeId && validIds.has(selectedNodeId)) {
+          validLinks.push({ source: newId, target: selectedNodeId, label: 'Associated', isTrap: false });
+        }
+
+        userState.customNodes[currentSys].push(newNode);
+        userState.customLinks[currentSys].push(...validLinks);
+        persistState();
+
+        lastUndoAction = { sys: currentSys, nodeId: newId, label: newNode.label };
+        inputEl.value = '';
+        activeCluster = 'All';
+        renderClusterBar();
+        buildGraph();
+        renderChecklistAndAccordions();
+        selectNode(newId, true, true, false);
+        showToast(`Wired "${newNode.label}" (${validLinks.length} links)`, true);
+      } catch (err) {
+        const isModelErr = err && (err.status === 404 || err.status === 403);
+        const alt = selectedModel === 'gemini-2.5-flash' ? 'gemini-3.8-flash' : 'gemini-2.5-flash';
+        const retryBtn = isModelErr ? `<button class="icon-btn ai" onclick="switchModelAndRetryNode('${alt}')">Switch to ${MODEL_META[alt].short} &amp; Retry</button>` : '';
+        statusEl.innerHTML = `<span>${isModelErr ? `HTTP ${err.status} on ${MODEL_META[selectedModel].short}.` : 'Offline / API unreachable.'}</span><div style="display:flex;gap:5px;">${retryBtn}<button class="icon-btn pin" onclick="openAddNodeModal('create', null, '${escapeHTML(topic)}')">Add Manually</button></div>`;
+        statusEl.classList.add('visible');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate & Wire Node';
+      }
+    }
+
+    function switchModelAndRetryNode(modelId) {
+      setAIModel(modelId);
+      generateAINode();
+    }
+
+    function undoLastAction() {
+      if (!lastUndoAction) return;
+      const { sys, nodeId, label } = lastUndoAction;
+      userState.customNodes[sys] = (userState.customNodes[sys] || []).filter(n => n.id !== nodeId);
+      userState.customLinks[sys] = (userState.customLinks[sys] || []).filter(l => l.source !== nodeId && l.target !== nodeId);
+      persistState();
+      lastUndoAction = null;
+      if (currentSys === sys) {
+        selectedNodeId = BASE_SYSTEMS[sys].defaultNode;
+        breadcrumbs = [selectedNodeId];
+        renderClusterBar();
+        buildGraph();
+        renderChecklistAndAccordions();
+        selectNode(selectedNodeId, false, false, false);
+      }
+      showToast(`Undid "${label}"`);
+    }
+
+    function askAIAboutSelected() {
+      const node = nodeDomMap.get(selectedNodeId)?.node;
+      if (!node) return;
+      switchSideTab('ai');
+      sendUserMessage(`Explain ${node.label} (${currentSys}) for INI-CET: crisp causal chain, 4-word BTR margin connector, and #1 exam trap.`);
+    }
+
+    function sendQuickPrompt(kind) {
+      const node = nodeDomMap.get(selectedNodeId)?.node;
+      const topic = node ? node.label : BASE_SYSTEMS[currentSys].name;
+      const map = {
+        causal: `Give a directional causal chain (A -> B -> C) for ${topic} (${currentSys}) + 4-word BTR connector.`,
+        trap: `Give a compact 50/50 discriminator table for the top INI-CET look-alike trap involving ${topic} (${currentSys}).`,
+        vignette: `Write 1 crisp INI-CET clinical vignette testing ${topic} (${currentSys}) with 4 options, then reveal the answer & 1-line elimination.`,
+        anki: `Generate 2 surgical tab-delimited Anki flashcards for ${topic} (${currentSys}) tagged 02_PYQ_And_50-50_Mistakes.`
+      };
+      sendUserMessage(map[kind]);
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const inp = document.getElementById('chat-input');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = '';
+      sendUserMessage(txt);
+    }
+
+    async function sendUserMessage(text) {
+      chatHistory.push({ role: 'user', text });
+      renderChatThread(true);
+
+      const node = nodeDomMap.get(selectedNodeId)?.node;
+      const sysPrompt = `You are a rapid, high-yield INI-CET / NEET PG tutor aligned to Harrison, Robbins, KD Tripathi, NTEP, and BTR.
+Context: System = ${BASE_SYSTEMS[currentSys].name}, Selected Node = ${node ? node.label : 'None'}, Pearl = ${node ? node.pearl : 'N/A'}.
+Be ultra-concise, use directional causal chains (A -> B -> C), 4-word BTR connectors, and compact 50/50 tables.`;
+
+      const usedModel = selectedModel;
+      try {
+        const reply = await callGeminiWithBackoff(sysPrompt, text, false);
+        chatHistory.push({ role: 'ai', text: reply, model: usedModel });
+      } catch (err) {
+        const isModelErr = err && (err.status === 404 || err.status === 403);
+        chatHistory.push({
+          role: 'ai', model: usedModel, isError: true, errorStatus: err?.status || null, retryPrompt: text,
+          text: isModelErr
+            ? `**Model Error (HTTP ${err.status}):** \`${usedModel}\` is unavailable on this key.`
+            : `**Offline Notice:** Could not reach Gemini API. Your graph, 1-Page Checklist, and Manual "+ Add Node" remain 100% functional offline.`
+        });
+      }
+      renderChatThread(false);
+    }
+
+    function retryChatWithModel(modelId, idx) {
+      const msg = chatHistory[idx];
+      if (!msg?.retryPrompt) return;
+      setAIModel(modelId);
+      sendUserMessage(msg.retryPrompt);
+    }
+
+    function renderChatThread(isTyping = false) {
+      const thread = document.getElementById('chat-thread');
+      if (!chatHistory.length && !isTyping) {
+        thread.innerHTML = `<div class="msg ai"><div class="msg-bubble"><strong>INI-CET AI Tutor Ready.</strong><br/>Tap any node on the graph and hit a prompt chip, or enter a topic in <strong>⚡ AI Auto-Node Generator</strong> above.</div></div>`;
+        return;
+      }
+
+      let html = chatHistory.map((m, idx) => {
+        if (m.role === 'user') return `<div class="msg user"><div class="msg-bubble">${escapeHTML(m.text)}</div></div>`;
+        const meta = MODEL_META[m.model] || MODEL_META['gemini-3.8-flash'];
+        const badge = `<span class="model-pill ${meta.cls}" style="font-size:9px;padding:1px 6px;">${meta.short}</span>`;
+        let retryHtml = '';
+        if (m.isError && (m.errorStatus === 404 || m.errorStatus === 403)) {
+          const alt = m.model === 'gemini-2.5-flash' ? 'gemini-3.8-flash' : 'gemini-2.5-flash';
+          retryHtml = `<div class="retry-alert"><span>Switch model and retry:</span><button class="icon-btn ai" onclick="retryChatWithModel('${alt}', ${idx})">Switch to ${MODEL_META[alt].short} &amp; Retry</button></div>`;
+        }
+        return `<div class="msg ai"><div class="msg-bubble">${renderMarkdown(m.text)}${retryHtml}</div><div class="msg-actions">${badge}<button class="icon-btn" onclick="copyChatMsg(${idx})">Copy</button><button class="icon-btn pin" onclick="saveChatMsgToNotes(${idx})">+ Pin to Scratchpad</button></div></div>`;
+      }).join('');
+
+      if (isTyping) html += `<div style="font-size:11px;color:var(--text-muted);padding:4px;">${MODEL_META[selectedModel].short} is thinking…</div>`;
+      thread.innerHTML = html;
+      thread.scrollTop = thread.scrollHeight;
+    }
+
+    function copyChatMsg(idx) { if (chatHistory[idx]) copyText(chatHistory[idx].text, 'Copied AI response!'); }
+    function saveChatMsgToNotes(idx) {
+      if (!chatHistory[idx]) return;
+      addPinnedNote(`[AI] ${chatHistory[idx].text.replace(/\*\*/g, '').replace(/\n+/g, ' ').slice(0, 260)}`);
+    }
+    function clearAIChat() { chatHistory = []; renderChatThread(false); }
+
+    function renderMarkdown(md) {
+      const lines = escapeHTML(md).split('\n');
+      let out = '', inList = false, inTable = false;
+      const fmt = (s) => s.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>');
+      lines.forEach(line => {
+        const t = line.trim();
+        if (t.startsWith('|') && t.endsWith('|')) {
+          if (inList) { out += '</ul>'; inList = false; }
+          if (/^\|[\s\-:|]+\|$/.test(t)) return;
+          const cells = t.slice(1, -1).split('|').map(c => c.trim());
+          if (!inTable) { out += '<table><thead><tr>' + cells.map(c => `<th>${fmt(c)}</th>`).join('') + '</tr></thead><tbody>'; inTable = true; }
+          else { out += '<tr>' + cells.map(c => `<td>${fmt(c)}</td>`).join('') + '</tr>'; }
+          return;
+        } else if (inTable) { out += '</tbody></table>'; inTable = false; }
+        if (/^[-*•]\s+/.test(t)) {
+          if (!inList) { out += '<ul>'; inList = true; }
+          out += `<li>${fmt(t.replace(/^[-*•]\s+/, ''))}</li>`;
+        } else {
+          if (inList) { out += '</ul>'; inList = false; }
+          if (t) out += `<p style="margin-bottom:4px;">${fmt(t)}</p>`;
+        }
+      });
+      if (inList) out += '</ul>';
+      if (inTable) out += '</tbody></table>';
+      return out;
+    }
+
+    // =========================================================================
+    // 9. MODALS, BACKUP / RESET & UTILITIES
+    // =========================================================================
+    function openTrapsModal() {
+      const sys = BASE_SYSTEMS[currentSys];
+      const nodeMap = new Map(getSysNodes().map(n => [n.id, n]));
+      const trapLinks = getSysLinks().filter(l => l.isTrap);
+      document.getElementById('traps-modal-title').textContent = `${sys.name} — 50/50 & Surgical Anki`;
+      document.getElementById('traps-table-body').innerHTML = trapLinks.map(l => {
+        const a = nodeMap.get(l.source)?.label || l.source;
+        const b = nodeMap.get(l.target)?.label || l.target;
+        return `<tr><td>${escapeHTML(a)} vs. ${escapeHTML(b)}</td><td>${escapeHTML(l.trapDesc || l.label)}</td></tr>`;
+      }).join('');
+      document.getElementById('traps-anki-pre').textContent = sys.anki.join('\n');
+      document.getElementById('modal-backdrop').classList.add('open');
+      document.getElementById('traps-modal').classList.add('open');
+    }
+
+    function copyAnkiTSV() { copyText(BASE_SYSTEMS[currentSys].anki.join('\n'), 'Surgical Anki TSV copied!'); }
+
+    function copyOnePageSheet() {
+      const nodes = getSysNodes();
+      const lines = [
+        `=== 1-PAGE BTR SHEET: ${BASE_SYSTEMS[currentSys].name} ===`,
+        `CUTOFFS: ${BASE_SYSTEMS[currentSys].cutoffs}`, '',
+        ...nodes.map(n => `[${n.type.toUpperCase()}] ${n.label} (${n.connector}) -> ${n.pearl}`), '',
+        'PINNED:', ...(userState.pinned[currentSys] || []).map(p => `- ${p}`), '',
+        'SCRATCHPAD:', userState.scratch[currentSys] || '(empty)'
+      ];
+      copyText(lines.join('\n'), '1-Page Sheet copied!');
+    }
+
+    function openBackupModal() {
+      document.getElementById('modal-backdrop').classList.add('open');
+      document.getElementById('backup-modal').classList.add('open');
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(userState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'inicet_master_web_v3_backup.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exported!');
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const p = JSON.parse(ev.target.result);
+          if (!p || typeof p !== 'object') throw new Error('Invalid');
+          ['CVS', 'RS', 'CNS'].forEach(sys => {
+            if (Array.isArray(p.customNodes?.[sys])) userState.customNodes[sys] = p.customNodes[sys];
+            if (Array.isArray(p.customLinks?.[sys])) userState.customLinks[sys] = p.customLinks[sys];
+            if (p.completed?.[sys]) userState.completed[sys] = p.completed[sys];
+            if (Array.isArray(p.pinned?.[sys])) userState.pinned[sys] = p.pinned[sys];
+            if (typeof p.scratch?.[sys] === 'string') userState.scratch[sys] = p.scratch[sys];
+          });
+          persistState();
+          closeAllModals();
+          renderClusterBar();
+          buildGraph();
+          renderChecklistAndAccordions();
+          showToast('Backup JSON restored!');
+        } catch (err) {
+          showToast('Invalid JSON file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function resetToDefaults() {
+      userState = createEmptyUserState();
+      try { localStorage.removeItem(LS_KEY); } catch (e) {}
+      closeAllModals();
+      switchSystem(currentSys);
+      showToast('Restored built-in 68-node defaults!');
+    }
+
+    function closeAllModals() {
+      document.getElementById('modal-backdrop').classList.remove('open');
+      document.getElementById('add-node-modal').classList.remove('open');
+      document.getElementById('traps-modal').classList.remove('open');
+      document.getElementById('backup-modal').classList.remove('open');
+    }
+
+    function copyText(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(msg); } catch (e) { showToast('Copy failed'); }
+      document.body.removeChild(ta);
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg, withUndo = false) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-undo-btn').style.display = withUndo ? 'inline-block' : 'none';
+      el.classList.add('visible');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('visible'), withUndo ? 10000 : 2600);
+    }
+
+    // =========================================================================
+    // 10. BOOTSTRAP
+    // =========================================================================
+    window.onload = function () {
+      syncModelBadges();
+      switchSystem('CVS');
+      renderChatThread(false);
+    };
+  </script>
+</body>
+</html>
