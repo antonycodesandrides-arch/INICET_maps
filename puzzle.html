@@ -124,6 +124,20 @@
       color: #6ee7b7;
     }
 
+    .token-pill {
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      font-size: 10.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid var(--c-cyan-border);
+      background: var(--c-cyan-bg);
+      color: #a5f3fc;
+      white-space: nowrap;
+    }
+
     .btn {
       display: inline-flex;
       align-items: center;
@@ -766,6 +780,7 @@
         <span class="brand-title">AI Voice Puzzle &amp; Recall Studio</span>
       </div>
       <button type="button" id="api-status-pill" class="api-pill" onclick="openSettingsModal()">⚙️ Set Free Gemini API Key</button>
+      <button type="button" id="token-usage-pill" class="token-pill" onclick="openUsageModal()" title="Daily local token & request estimate">📊 Today: 0 tok (0 req)</button>
     </div>
     <div class="header-right">
       <button type="button" class="btn" onclick="openNewTopicModal()">+ Add Topic</button>
@@ -1157,6 +1172,19 @@
     </form>
   </div>
 
+  <!-- Modal 4: Daily Token & Cost Tracker -->
+  <div id="usage-modal" class="modal">
+    <div class="card-head">
+      <h3 style="font-size:15px;font-weight:800;">📊 Today's Token &amp; Quota Tracker</h3>
+      <button type="button" class="btn" style="min-height:26px;padding:0 8px;" onclick="closeModals()">✕</button>
+    </div>
+    <div id="usage-modal-body" style="display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--text-secondary);line-height:1.5;"></div>
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px;">
+      <button type="button" class="btn btn-soft-rose" onclick="resetDailyUsage()">Reset Today's Counter</button>
+      <button type="button" class="btn btn-cyan" onclick="closeModals()">Done</button>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -1224,6 +1252,93 @@
     // =========================================================================
     const LS_DATA_KEY = 'inicet_studio_puzzles_v2';
     const LS_CFG_KEY  = 'inicet_studio_cfg_v2';
+    const LS_USAGE_KEY = 'inicet_studio_usage_v1';
+
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadDailyUsage() {
+      const today = getTodayKey();
+      try {
+        const raw = localStorage.getItem(LS_USAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.date === today) return parsed;
+        }
+      } catch (e) {}
+      return { date: today, requests: 0, promptTokens: 0, outputTokens: 0, totalTokens: 0, byModel: {} };
+    }
+
+    let dailyUsage = loadDailyUsage();
+
+    function saveDailyUsage() {
+      try { localStorage.setItem(LS_USAGE_KEY, JSON.stringify(dailyUsage)); } catch (e) {}
+    }
+
+    function updateUsagePill() {
+      const today = getTodayKey();
+      if (dailyUsage.date !== today) {
+        dailyUsage = { date: today, requests: 0, promptTokens: 0, outputTokens: 0, totalTokens: 0, byModel: {} };
+        saveDailyUsage();
+      }
+      const el = document.getElementById('token-usage-pill');
+      if (!el) return;
+      const tok = Number(dailyUsage.totalTokens || 0);
+      const reqs = Number(dailyUsage.requests || 0);
+      const tokLabel = tok >= 1000 ? `${(tok / 1000).toFixed(1)}k` : String(tok);
+      el.textContent = `📊 Today: ${tokLabel} tok (${reqs} req)`;
+    }
+
+    function recordGeminiUsage(model, data) {
+      const today = getTodayKey();
+      if (dailyUsage.date !== today) {
+        dailyUsage = { date: today, requests: 0, promptTokens: 0, outputTokens: 0, totalTokens: 0, byModel: {} };
+      }
+      const meta = (data && data.usageMetadata) || {};
+      const pTok = Number(meta.promptTokenCount || 0);
+      const outTok = Number(meta.candidatesTokenCount || 0) + Number(meta.thoughtsTokenCount || 0);
+      const totTok = Number(meta.totalTokenCount || (pTok + outTok));
+      dailyUsage.requests += 1;
+      dailyUsage.promptTokens += pTok;
+      dailyUsage.outputTokens += outTok;
+      dailyUsage.totalTokens += totTok;
+      if (!dailyUsage.byModel[model]) dailyUsage.byModel[model] = { requests: 0, totalTokens: 0 };
+      dailyUsage.byModel[model].requests += 1;
+      dailyUsage.byModel[model].totalTokens += totTok;
+      saveDailyUsage();
+      updateUsagePill();
+    }
+
+    function openUsageModal() {
+      updateUsagePill();
+      const rows = Object.keys(dailyUsage.byModel || {}).map(m => {
+        const item = dailyUsage.byModel[m];
+        return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed var(--border-subtle);"><span><strong>${escapeHTML(m)}</strong></span><span>${item.requests} req • ${item.totalTokens.toLocaleString()} tok</span></div>`;
+      }).join('');
+      document.getElementById('usage-modal-body').innerHTML = `
+        <div><strong>Date:</strong> ${escapeHTML(dailyUsage.date)} (resets automatically each day)</div>
+        <div><strong>Total Requests Today:</strong> ${dailyUsage.requests}</div>
+        <div><strong>Prompt / Input Tokens:</strong> ${Number(dailyUsage.promptTokens || 0).toLocaleString()}</div>
+        <div><strong>Output + Thinking Tokens:</strong> ${Number(dailyUsage.outputTokens || 0).toLocaleString()}</div>
+        <div><strong>Total Tokens Today:</strong> ${Number(dailyUsage.totalTokens || 0).toLocaleString()}</div>
+        <div style="margin-top:4px;padding:8px 10px;border-radius:9px;background:var(--bg-canvas);border:1px solid var(--border-subtle);font-size:11px;color:var(--text-muted);">
+          <strong>Billing &amp; Exact Quota:</strong> This counter tracks API <code>usageMetadata</code> locally. For exact server-side remaining RPD/RPM and any billed INR/USD spend, check AI Studio <strong>Usage</strong>, <strong>Rate Limits</strong>, and <strong>Billing</strong>.
+        </div>
+        ${rows ? `<div style="margin-top:4px;"><div style="font-size:10.5px;font-weight:800;color:#67e8f9;margin-bottom:3px;">Per-Model Breakdown</div>${rows}</div>` : ''}
+      `;
+      document.getElementById('modal-backdrop').classList.add('open');
+      document.getElementById('usage-modal').classList.add('open');
+    }
+
+    function resetDailyUsage() {
+      dailyUsage = { date: getTodayKey(), requests: 0, promptTokens: 0, outputTokens: 0, totalTokens: 0, byModel: {} };
+      saveDailyUsage();
+      updateUsagePill();
+      openUsageModal();
+      showToast("Reset today's token counter.");
+    }
 
     function loadConfig() {
       try {
@@ -1733,6 +1848,7 @@
         });
         const data = await resp.json().catch(() => ({}));
         if (resp.ok) {
+          recordGeminiUsage(model, data);
           const text = ((data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [])
             .map(p => p.text || '')
             .join('\n')
@@ -3078,7 +3194,7 @@ Return STRICT JSON: { "correct": true or false, "feedback": "1 short sentence" }
 
     function closeModals() {
       document.getElementById('modal-backdrop').classList.remove('open');
-      ['settings-modal', 'new-topic-modal', 'custom-gap-modal'].forEach(id => {
+      ['settings-modal', 'new-topic-modal', 'custom-gap-modal', 'usage-modal'].forEach(id => {
         document.getElementById(id).classList.remove('open');
       });
     }
@@ -3152,6 +3268,7 @@ Return STRICT JSON: { "correct": true or false, "feedback": "1 short sentence" }
     function initStudioApp() {
       try {
         updateApiPill();
+        updateUsagePill();
         switchExamBlock('MED');
         selectPuzzle(selectedPuzzleId);
         setStudioRecMode('primary');
