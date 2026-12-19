@@ -1,0 +1,3125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>INI-CET 19-Subject AI Voice Puzzle &amp; Recall Studio</title>
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & BASE RESET (IPAD-FIRST, 4-TAB STUDIO ARCHITECTURE)
+       ========================================================================= */
+    :root {
+      --bg-canvas: #090e1a;
+      --bg-surface: #0f172a;
+      --bg-elevated: #1e293b;
+      --bg-hover: #293548;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.30);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --c-amber: #f59e0b;
+      --c-amber-bg: rgba(245, 158, 11, 0.16);
+      --c-amber-border: rgba(245, 158, 11, 0.55);
+
+      --c-cyan: #06b6d4;
+      --c-cyan-bg: rgba(6, 182, 212, 0.16);
+      --c-cyan-border: rgba(6, 182, 212, 0.55);
+
+      --c-indigo: #818cf8;
+      --c-indigo-bg: rgba(99, 102, 241, 0.18);
+      --c-indigo-border: rgba(129, 140, 248, 0.55);
+
+      --c-rose: #fb7185;
+      --c-rose-bg: rgba(251, 113, 133, 0.16);
+      --c-rose-border: rgba(251, 113, 133, 0.55);
+
+      --c-emerald: #10b981;
+      --c-emerald-bg: rgba(16, 185, 129, 0.16);
+      --c-emerald-border: rgba(16, 185, 129, 0.55);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+      --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body { display: flex; flex-direction: column; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* =========================================================================
+       2. TOP HEADER BAR
+       ========================================================================= */
+    .top-header {
+      flex-shrink: 0;
+      min-height: 52px;
+      background: rgba(15, 23, 42, 0.98);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 6px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 30;
+    }
+
+    .header-left, .header-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-badge {
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #f59e0b, #06b6d4);
+      color: #090e1a;
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .brand-title { font-size: 13.5px; font-weight: 800; color: #fff; white-space: nowrap; }
+
+    .api-pill {
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      font-size: 10.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid var(--c-amber-border);
+      background: var(--c-amber-bg);
+      color: #fde68a;
+    }
+    .api-pill.ready {
+      border-color: var(--c-emerald-border);
+      background: var(--c-emerald-bg);
+      color: #6ee7b7;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 0 11px;
+      min-height: 33px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--bg-hover); color: #fff; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; pointer-events: none; }
+    .btn-cyan { background: #0891b2; border-color: #22d3ee; color: #fff; }
+    .btn-emerald { background: #059669; border-color: #10b981; color: #fff; }
+    .btn-amber { background: #d97706; border-color: #fbbf24; color: #fff; }
+    .btn-indigo { background: #4f46e5; border-color: #818cf8; color: #fff; }
+    .btn-rose { background: #be123c; border-color: #fb7185; color: #fff; }
+    .btn-soft-amber { background: var(--c-amber-bg); border-color: var(--c-amber-border); color: #fde68a; }
+    .btn-soft-cyan { background: var(--c-cyan-bg); border-color: var(--c-cyan-border); color: #67e8f9; }
+    .btn-soft-rose { background: var(--c-rose-bg); border-color: var(--c-rose-border); color: #fda4af; }
+
+    /* =========================================================================
+       3. MAIN LAYOUT: LEFT 19-SUBJECT SIDEBAR + RIGHT 4-TAB STUDIO
+       ========================================================================= */
+    .app-shell {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    /* LEFT SIDEBAR: 4 EXAM BLOCKS -> 19 SUBJECTS */
+    .sidebar {
+      flex: 0 0 280px;
+      min-width: 255px;
+      max-width: 320px;
+      height: 100%;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .block-tabs {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      gap: 3px;
+      padding: 7px 8px;
+      background: rgba(9, 14, 26, 0.85);
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+    .block-tab {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 6px 3px;
+      border-radius: 7px;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-muted);
+      background: var(--bg-elevated);
+      border: 1px solid transparent;
+      text-align: center;
+      line-height: 1.25;
+    }
+    .block-tab.active {
+      background: #0891b2;
+      border-color: #22d3ee;
+      color: #fff;
+    }
+
+    .sidebar-search-wrap {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .sidebar-search {
+      flex: 1;
+      height: 31px;
+      padding: 0 9px;
+      border-radius: 8px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      color: #fff;
+      font-size: 11.5px;
+      outline: none;
+    }
+    .sidebar-search:focus { border-color: #22d3ee; }
+
+    .tree-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .subj-card {
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.42);
+      overflow: hidden;
+    }
+    .subj-head {
+      padding: 7px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.72);
+    }
+    .subj-name { font-size: 12px; font-weight: 800; color: #fff; }
+    .subj-meta { font-size: 10px; font-weight: 700; color: var(--text-muted); }
+
+    .subj-body {
+      padding: 6px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .topic-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #67e8f9;
+      margin-top: 3px;
+    }
+
+    .subtopic-item {
+      padding: 7px 8px;
+      border-radius: 8px;
+      background: rgba(9, 14, 26, 0.75);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .subtopic-item:hover { border-color: var(--c-cyan-border); background: rgba(30, 41, 59, 0.72); }
+    .subtopic-item.active {
+      border-color: #22d3ee;
+      background: rgba(6, 182, 212, 0.2);
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.28);
+    }
+    .subtopic-title { font-size: 11.5px; font-weight: 700; color: #f1f5f9; }
+    .pill-mini {
+      padding: 2px 6px;
+      border-radius: var(--radius-full);
+      font-size: 9.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .pill-patch { background: var(--c-cyan-bg); border: 1px solid var(--c-cyan-border); color: #67e8f9; }
+    .pill-done { background: var(--c-emerald-bg); border: 1px solid var(--c-emerald-border); color: #6ee7b7; }
+    .pill-amber { background: var(--c-amber-bg); border: 1px solid var(--c-amber-border); color: #fde68a; }
+    .pill-rose { background: var(--c-rose-bg); border: 1px solid var(--c-rose-border); color: #fda4af; }
+    .pill-empty { background: rgba(148, 163, 184, 0.14); color: var(--text-muted); }
+
+    /* =========================================================================
+       4. MAIN RIGHT AREA: SUBTOPIC BANNER + 4 DEDICATED STUDIO TABS
+       ========================================================================= */
+    .main-studio {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(rgba(148, 163, 184, 0.11) 1px, transparent 1px);
+      background-size: 22px 22px;
+      overflow: hidden;
+    }
+
+    .subtopic-banner {
+      flex-shrink: 0;
+      padding: 9px 14px;
+      background: rgba(15, 23, 42, 0.94);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .anki-path-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 4px 9px;
+      border-radius: 7px;
+      word-break: break-word;
+    }
+    .subtopic-metrics {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    /* 4-TAB NAVIGATION BAR */
+    .studio-tabs {
+      flex-shrink: 0;
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+      padding: 8px 14px;
+      background: rgba(9, 14, 26, 0.92);
+      border-bottom: 1px solid var(--border-strong);
+    }
+    .studio-tab {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 40px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .studio-tab:hover { background: var(--bg-hover); color: #fff; }
+    .studio-tab.active {
+      background: linear-gradient(135deg, #0891b2, #2563eb);
+      border-color: #38bdf8;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.32);
+    }
+
+    .tab-pane {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px 18px 40px;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .tab-pane.active { display: flex; }
+
+    /* CARDS & PANELS INSIDE TABS */
+    .card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title { font-size: 14px; font-weight: 800; color: #fff; }
+    .card-sub { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+
+    /* TAB 1: PDF DROPZONE */
+    .pdf-dropzone {
+      border: 2px dashed var(--c-indigo-border);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      background: rgba(79, 70, 229, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .pdf-dropzone:hover { background: rgba(79, 70, 229, 0.14); }
+    .pdf-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(9, 14, 26, 0.78);
+      border: 1px solid var(--c-indigo-border);
+      font-size: 12px;
+    }
+
+    /* TAB 2: RECORDING & TRANSCRIPT STUDIO (HUMAN-IN-THE-LOOP OK GATE) */
+    .mode-banner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--bg-canvas);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+    }
+    .mode-choice {
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-align: center;
+      border: 1px solid transparent;
+    }
+    .mode-choice.active-primary {
+      background: rgba(217, 119, 6, 0.25);
+      border-color: var(--c-amber-border);
+      color: #fde68a;
+    }
+    .mode-choice.active-revise {
+      background: rgba(6, 182, 212, 0.24);
+      border-color: var(--c-cyan-border);
+      color: #67e8f9;
+    }
+
+    .recorder-box {
+      border-radius: 14px;
+      padding: 16px;
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.72));
+      border: 1.5px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .big-mic-btn {
+      min-height: 52px;
+      padding: 0 26px;
+      border-radius: var(--radius-full);
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      box-shadow: 0 6px 22px rgba(245, 158, 11, 0.42);
+    }
+    .big-mic-btn.revise-style {
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      box-shadow: 0 6px 22px rgba(6, 182, 212, 0.42);
+    }
+    .big-mic-btn.recording {
+      background: linear-gradient(135deg, #e11d48, #be123c);
+      animation: pulseRec 1.25s infinite;
+    }
+    @keyframes pulseRec {
+      0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.72); }
+      70% { box-shadow: 0 0 0 14px rgba(244, 63, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+    }
+
+    .vu-wrap {
+      width: min(380px, 100%);
+      height: 10px;
+      border-radius: var(--radius-full);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+    .vu-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #f59e0b, #f43f5e);
+      transition: width 0.08s linear;
+    }
+
+    .rec-timer {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 16px;
+      font-weight: 900;
+      color: #fde68a;
+    }
+
+    .editor-textarea {
+      width: 100%;
+      min-height: 155px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: var(--bg-canvas);
+      border: 1.5px solid var(--border-strong);
+      color: #f8fafc;
+      font-size: 13px;
+      line-height: 1.55;
+      resize: vertical;
+      outline: none;
+    }
+    .editor-textarea:focus { border-color: #22d3ee; }
+
+    .ok-gate-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 11px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid var(--c-emerald-border);
+    }
+
+    /* TAB 3: PUZZLE PIECES & OWN-VOICE PATCHERS */
+    .puzzle-chain { display: flex; flex-direction: column; gap: 0; }
+    .puzzle-connector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 0 3px 24px;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+    .conn-line { width: 2px; height: 18px; background: linear-gradient(180deg, #06b6d4, #f59e0b); }
+
+    .puzzle-piece {
+      border-radius: 13px;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border-strong);
+      background: rgba(15, 23, 42, 0.94);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .puzzle-piece.origin-spoken { border-color: var(--c-amber-border); background: linear-gradient(135deg, rgba(69, 26, 3, 0.45), rgba(15, 23, 42, 0.95)); }
+    .puzzle-piece.origin-pdf { border-color: var(--c-indigo-border); background: linear-gradient(135deg, rgba(49, 46, 129, 0.42), rgba(15, 23, 42, 0.95)); }
+    .puzzle-piece.origin-bridge { border-color: var(--c-cyan-border); background: linear-gradient(135deg, rgba(8, 51, 68, 0.52), rgba(15, 23, 42, 0.95)); }
+    .puzzle-piece.origin-trap { border-style: dashed; border-color: var(--c-rose-border); background: linear-gradient(135deg, rgba(76, 5, 25, 0.45), rgba(15, 23, 42, 0.95)); }
+
+    .piece-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .piece-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .piece-num { font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); }
+    .origin-tag { font-size: 9.5px; font-weight: 800; text-transform: uppercase; padding: 2px 7px; border-radius: 5px; }
+    .origin-tag.spoken { background: var(--c-amber-bg); color: #fcd34d; border: 1px solid var(--c-amber-border); }
+    .origin-tag.pdf { background: var(--c-indigo-bg); color: #c7d2fe; border: 1px solid var(--c-indigo-border); }
+    .origin-tag.bridge { background: var(--c-cyan-bg); color: #67e8f9; border: 1px solid var(--c-cyan-border); }
+    .origin-tag.trap { background: var(--c-rose-bg); color: #fda4af; border: 1px solid var(--c-rose-border); }
+    .distant-badge {
+      font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: var(--radius-full);
+      background: rgba(168, 85, 247, 0.22); border: 1px solid rgba(192, 132, 252, 0.55); color: #e9d5ff;
+    }
+
+    .piece-fact { font-size: 13px; font-weight: 700; line-height: 1.48; color: #f8fafc; }
+    .piece-cue { font-size: 11.5px; font-weight: 700; color: #fde68a; }
+
+    .inline-patch-box {
+      margin-top: 4px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: rgba(9, 14, 26, 0.78);
+      border-left: 3px solid #06b6d4;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .inline-patch-box.recorded { border-left-color: #10b981; }
+    .patch-script-txt { font-size: 12px; font-style: italic; color: #e2e8f0; line-height: 1.48; }
+
+    /* TAB 4: RECALL AUDIT & SOCRATIC COACH */
+    .audit-banner {
+      padding: 11px 13px;
+      border-radius: 11px;
+      font-size: 12px;
+      line-height: 1.5;
+      border: 1px solid var(--border-strong);
+      background: rgba(9, 14, 26, 0.78);
+    }
+    .audit-banner.ok { border-color: var(--c-emerald-border); background: rgba(6, 78, 59, 0.35); color: #d1fae5; }
+    .audit-banner.warn { border-color: var(--c-rose-border); background: rgba(136, 19, 55, 0.38); color: #ffe4e6; }
+
+    .rev-row {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-subtle);
+      background: rgba(9, 14, 26, 0.78);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .rev-row.matched { border-color: var(--c-emerald-border); background: rgba(6, 78, 59, 0.25); }
+    .rev-row.partial { border-color: var(--c-amber-border); background: rgba(120, 53, 15, 0.28); }
+    .rev-row.missed { border-color: var(--c-rose-border); background: rgba(136, 19, 55, 0.28); }
+
+    .socratic-box {
+      padding: 13px;
+      border-radius: 12px;
+      background: rgba(251, 113, 133, 0.14);
+      border: 1.5px solid var(--c-rose-border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* AUDIO PLAYLIST */
+    .clip-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(9, 14, 26, 0.78);
+      border: 1px solid var(--border-subtle);
+      font-size: 11.5px;
+    }
+
+    /* LOADING SPINNER OVERLAY */
+    .ai-busy-bar {
+      display: none;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 14px;
+      background: rgba(8, 145, 178, 0.22);
+      border-bottom: 1px solid #22d3ee;
+      font-size: 12px;
+      font-weight: 800;
+      color: #a5f3fc;
+      flex-shrink: 0;
+    }
+    .ai-busy-bar.active { display: flex; }
+    .spinner {
+      width: 15px; height: 15px; border-radius: 50%;
+      border: 2.5px solid rgba(165, 243, 252, 0.3);
+      border-top-color: #22d3ee;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* MODALS & TOAST */
+    .backdrop {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(4px);
+      display: none;
+    }
+    .backdrop.open { display: block; }
+    .modal {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      z-index: 60; width: 93%; max-width: 520px; max-height: 88vh; overflow-y: auto;
+      background: var(--bg-surface); border: 1px solid var(--border-strong);
+      border-radius: 16px; padding: 16px; box-shadow: var(--shadow-lg);
+      display: none; flex-direction: column; gap: 11px;
+    }
+    .modal.open { display: flex; }
+    .form-control {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      background: var(--bg-canvas); border: 1px solid var(--border-strong);
+      color: #fff; font-size: 12.5px; outline: none;
+    }
+    .form-control:focus { border-color: #22d3ee; }
+
+    .toast {
+      position: fixed; top: 58px; left: 50%; transform: translateX(-50%);
+      z-index: 80; padding: 9px 15px; border-radius: 10px;
+      background: #f8fafc; color: #090e1a; font-size: 12px; font-weight: 800;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.visible { display: block; }
+
+    /* IPAD PORTRAIT / SPLIT VIEW RESPONSIVE */
+    @media (max-width: 920px) {
+      html, body { overflow: auto; height: auto; }
+      .app-shell { flex-direction: column; overflow: visible; height: auto; }
+      .sidebar { flex: none; width: 100%; max-width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border-strong); }
+      .tree-scroll { max-height: 230px; }
+      .main-studio { height: auto; overflow: visible; }
+      .studio-tabs { grid-template-columns: repeat(2, 1fr); }
+      .tab-pane { overflow: visible; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== TOP HEADER ==================== -->
+  <header class="top-header">
+    <div class="header-left">
+      <div class="brand">
+        <span class="brand-badge">INI-CET 19</span>
+        <span class="brand-title">AI Voice Puzzle &amp; Recall Studio</span>
+      </div>
+      <button type="button" id="api-status-pill" class="api-pill" onclick="openSettingsModal()">⚙️ Set Free Gemini API Key</button>
+    </div>
+    <div class="header-right">
+      <button type="button" class="btn" onclick="openNewTopicModal()">+ Add Topic</button>
+      <button type="button" class="btn btn-emerald" onclick="exportAnkiTSV()">Export Anki TSV</button>
+      <button type="button" class="btn" onclick="exportBackupJSON()">Backup JSON</button>
+      <button type="button" class="btn" onclick="document.getElementById('import-json-input').click()">Restore JSON</button>
+      <input id="import-json-input" type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)" />
+    </div>
+  </header>
+
+  <!-- ==================== AI BUSY STATUS BAR ==================== -->
+  <div id="ai-busy-bar" class="ai-busy-bar">
+    <div class="spinner"></div>
+    <span id="ai-busy-text">Working with Gemini AI...</span>
+  </div>
+
+  <!-- ==================== MAIN SHELL ==================== -->
+  <div class="app-shell">
+
+    <!-- ==================== LEFT SIDEBAR: 4 EXAM BLOCKS -> 19 SUBJECTS ==================== -->
+    <aside class="sidebar">
+      <div class="block-tabs" role="tablist">
+        <button type="button" id="blk-PRE" class="block-tab" onclick="switchExamBlock('PRE')">1. Pre-Clin<br>(3)</button>
+        <button type="button" id="blk-PARA" class="block-tab" onclick="switchExamBlock('PARA')">2. Para-Clin<br>(4)</button>
+        <button type="button" id="blk-MED" class="block-tab active" onclick="switchExamBlock('MED')">3. Med Allied<br>(6)</button>
+        <button type="button" id="blk-SURG" class="block-tab" onclick="switchExamBlock('SURG')">4. Surg Allied<br>(6)</button>
+      </div>
+
+      <div class="sidebar-search-wrap">
+        <input id="tree-search" class="sidebar-search" type="search" placeholder="Search 19 subjects, topics..." oninput="renderTaxonomyTree()" />
+      </div>
+
+      <div id="tree-scroll" class="tree-scroll"></div>
+    </aside>
+
+    <!-- ==================== RIGHT AREA: 4 DEDICATED STUDIO TABS ==================== -->
+    <main class="main-studio">
+      <!-- Active Subtopic Deck Path & Stats -->
+      <div class="subtopic-banner">
+        <div id="anki-deck-path" class="anki-path-badge">INI_CET::General Medicine::Cerebrovascular Disease::Subarachnoid Hemorrhage (SAH)</div>
+        <div class="subtopic-metrics">
+          <span id="metric-pieces" class="pill-mini pill-amber">0 Pieces</span>
+          <span id="metric-patches" class="pill-mini pill-patch">0/0 Voice Patches</span>
+          <span id="metric-recall" class="pill-mini pill-empty">Not Tested</span>
+        </div>
+      </div>
+
+      <!-- 4-TAB BAR (MIRRORS CLINICAL WEB) -->
+      <nav class="studio-tabs" role="tablist">
+        <button type="button" id="stab-pdf" class="studio-tab" onclick="switchStudioTab('pdf')">📄 1. Source PDF</button>
+        <button type="button" id="stab-transcript" class="studio-tab active" onclick="switchStudioTab('transcript')">🎙️ 2. Record &amp; Transcript</button>
+        <button type="button" id="stab-puzzle" class="studio-tab" onclick="switchStudioTab('puzzle')">🧩 3. Puzzle &amp; Voice Patch</button>
+        <button type="button" id="stab-recall" class="studio-tab" onclick="switchStudioTab('recall')">🧠 4. Recall &amp; Fact-Check</button>
+      </nav>
+
+      <!-- =================================================================
+           TAB 1: SOURCE PDF UPLOAD & PUZZLE SEED
+           ================================================================= -->
+      <section id="pane-pdf" class="tab-pane">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">📄 Upload Topic / Chapter PDF (From PDF Splicer or BTR Notes)</div>
+              <div class="card-sub">Upload a chapter PDF (up to 14.5 MB raw, keeping Base64 under Gemini's 20 MB request cap) for this subtopic. Gemini reads it directly to extract an INI-CET causal puzzle (A &rarr; B &rarr; C), quantitative cutoffs, and 50/50 traps so you can record and recall against it.</div>
+            </div>
+          </div>
+
+          <label class="pdf-dropzone" for="pdf-file-input">
+            <div style="font-size:26px;">📑</div>
+            <div style="font-size:13px;font-weight:800;color:#fff;">Tap to Pick a Topic PDF from iPad Files / Drive</div>
+            <div style="font-size:11px;color:var(--text-muted);">Supports sliced PDFs up to 14.5 MB raw (Base64 = 19.3 MB) • Sent directly to your free Google AI Studio API</div>
+            <input id="pdf-file-input" type="file" accept="application/pdf,.pdf" style="display:none;" onchange="handlePdfSelect(event)" />
+          </label>
+
+          <div id="pdf-meta-bar" class="pdf-meta-bar" style="display:none;">
+            <div>
+              <strong id="pdf-file-name" style="color:#c7d2fe;">No PDF selected</strong>
+              <span id="pdf-file-size" style="color:var(--text-muted);margin-left:8px;"></span>
+            </div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-indigo" onclick="extractPuzzleFromPDF('replace')">✨ Build Fresh Puzzle from PDF</button>
+              <button type="button" class="btn btn-soft-cyan" onclick="extractPuzzleFromPDF('merge')">+ Merge into Existing Puzzle</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">📝 Text Reference Anchor (Optional BTR / Annotated Note Lines)</div>
+              <div class="card-sub">Saved permanently with this subtopic. Used alongside any uploaded PDF to cross-check your Primary Teach-Out for skipped facts or factual slip-ups.</div>
+            </div>
+          </div>
+          <textarea id="ref-notes-input" class="editor-textarea" style="min-height:115px;" placeholder="Paste high-yield BTR bullet lines, cutoffs, or drug-of-choice rules here (optional)..."></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+            <button type="button" class="btn btn-soft-cyan" onclick="extractPuzzleFromRefNotes()">✨ Build Puzzle from Pasted Notes</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           TAB 2: RECORD & TRANSCRIPT STUDIO (HUMAN-IN-THE-LOOP OK GATE)
+           ================================================================= -->
+      <section id="pane-transcript" class="tab-pane active">
+        <!-- Choose Primary Teach-Out vs Uninterrupted Revision -->
+        <div class="mode-banner">
+          <button type="button" id="rec-mode-primary" class="mode-choice active-primary" onclick="setStudioRecMode('primary')">
+            🎙️ Primary Teach-Out<br><span style="font-size:10.5px;font-weight:600;opacity:0.9;">Teach topic aloud → Build &amp; fact-check Master Puzzle</span>
+          </button>
+          <button type="button" id="rec-mode-revise" class="mode-choice" onclick="setStudioRecMode('revise')">
+            🧠 Uninterrupted Revision<br><span style="font-size:10.5px;font-weight:600;opacity:0.9;">Speak full recall from memory → Compare &amp; grade</span>
+          </button>
+        </div>
+
+        <div class="grid-2">
+          <!-- STEP 1: CLEAN MEDIA RECORDER -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Step 1: Record Audio (Clean iPad Recorder)</div>
+                <div class="card-sub">Records pure voice audio without Safari's glitchy live dictation. You can also import an iPad Voice Memo file.</div>
+              </div>
+            </div>
+
+            <div class="recorder-box">
+              <button type="button" id="main-record-btn" class="big-mic-btn" onclick="toggleStudioRecording()">
+                <span id="main-rec-icon">🎙️</span>
+                <span id="main-rec-label">Start Primary Recording</span>
+              </button>
+
+              <div class="rec-timer" id="studio-timer">00:00</div>
+
+              <div class="vu-wrap" title="Live Microphone Input Level">
+                <div id="vu-fill" class="vu-fill"></div>
+              </div>
+              <div id="rec-hint-status" style="font-size:11px;color:var(--text-muted);text-align:center;">
+                Tap Start to record. Green bar moves when mic hears your voice.
+              </div>
+
+              <audio id="studio-preview-player" controls style="width:100%;height:34px;display:none;"></audio>
+
+              <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%;">
+                <button type="button" id="btn-ai-transcribe" class="btn btn-cyan" onclick="transcribeCurrentRecording()" disabled>
+                  ✨ Predict Transcript with AI
+                </button>
+                <button type="button" class="btn" onclick="document.getElementById('upload-audio-input').click()">
+                  📁 Upload Audio File
+                </button>
+                <input id="upload-audio-input" type="file" accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg" style="display:none;" onchange="handleAudioFileUpload(event)" />
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 2: AI PREDICTED TRANSCRIPT + USER REVIEW & OK GATE -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title" id="transcript-box-title">Step 2: Review AI Transcript &amp; Press OK</div>
+                <div class="card-sub">AI predicts what you spoke with medical term calibration. Fix any misspelled drug/syndrome, then press <strong>OK</strong> to commit.</div>
+              </div>
+              <span id="draft-word-count" class="pill-mini pill-empty">0 words</span>
+            </div>
+
+            <textarea id="transcript-draft-input" class="editor-textarea" placeholder="1. Record your voice on the left and tap Predict Transcript with AI.  2. Review and edit the predicted medical text here.  3. Tap the green OK button below when it matches what you said..." oninput="updateDraftWordCount()"></textarea>
+
+            <div class="ok-gate-bar">
+              <div style="font-size:11px;color:#a7f3d0;font-weight:700;" id="ok-gate-helper">
+                Nothing updates your puzzle until you verify and press OK.
+              </div>
+              <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                <button type="button" class="btn" onclick="clearDraftTranscript()">Clear</button>
+                <button type="button" id="btn-ok-commit" class="btn btn-emerald" onclick="commitVerifiedTranscript()">
+                  ✓ OK — Fact-Check &amp; Build Puzzle
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Saved Confirmed Transcripts Reference -->
+        <div class="card" id="saved-transcripts-card">
+          <div class="card-head">
+            <div class="card-title">📋 Confirmed Transcripts Saved for This Subtopic</div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <div style="font-size:10.5px;font-weight:800;color:#fde68a;text-transform:uppercase;margin-bottom:5px;">Confirmed Primary Teach-Out</div>
+              <div id="confirmed-primary-view" style="padding:10px;border-radius:9px;background:var(--bg-canvas);border:1px solid var(--border-subtle);font-size:12px;line-height:1.5;color:#e2e8f0;min-height:60px;white-space:pre-wrap;">No confirmed primary transcript yet.</div>
+            </div>
+            <div>
+              <div style="font-size:10.5px;font-weight:800;color:#67e8f9;text-transform:uppercase;margin-bottom:5px;">Latest Confirmed Revision Speech</div>
+              <div id="confirmed-revision-view" style="padding:10px;border-radius:9px;background:var(--bg-canvas);border:1px solid var(--border-subtle);font-size:12px;line-height:1.5;color:#e2e8f0;min-height:60px;white-space:pre-wrap;">No revision recall recorded yet.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           TAB 3: CAUSAL PUZZLE & 100% OWN-VOICE PATCHER
+           ================================================================= -->
+      <section id="pane-puzzle" class="tab-pane">
+        <!-- 100% Own-Voice Master Audio Playlist -->
+        <div class="card" style="border-color:var(--c-amber-border);background:linear-gradient(145deg, rgba(245, 158, 11, 0.12), rgba(15, 23, 42, 0.94));">
+          <div class="card-head">
+            <div>
+              <div class="card-title" style="color:#fde68a;">🔊 Master Audio Playlist (100% Your Own Voice)</div>
+              <div class="card-sub">Plays your Primary Teach-Out followed seamlessly by every INI-CET gap or correction you recorded in your own voice.</div>
+            </div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-emerald" onclick="playMasterPlaylist()">▶ Play Full Master Audio</button>
+              <button type="button" class="btn" onclick="openAddCustomGapModal()">+ Add Custom Piece</button>
+            </div>
+          </div>
+          <audio id="master-audio-player" controls style="width:100%;height:34px;display:none;"></audio>
+          <div id="playlist-clips" style="display:flex;flex-direction:column;gap:5px;"></div>
+        </div>
+
+        <!-- Primary Fact-Check Verdict Banner -->
+        <div id="primary-factcheck-banner" class="audit-banner" style="display:none;"></div>
+
+        <!-- Legend -->
+        <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;font-weight:700;color:var(--text-muted);">
+          <span>🟠 Spoken in Primary</span>
+          <span>🟣 Extracted from PDF</span>
+          <span>🔵 AI-Bridged INI-CET Pearl / Fix (Record in Your Voice)</span>
+          <span>🌸 50/50 Look-Alike Trap</span>
+        </div>
+
+        <!-- Interlocking Causal Puzzle Chain with Inline Own-Voice Patch Recorders -->
+        <div id="puzzle-chain" class="puzzle-chain"></div>
+
+        <!-- Filtered Side Tangents Drawer -->
+        <details class="card" style="padding:11px 14px;">
+          <summary style="cursor:pointer;font-size:12px;font-weight:800;color:var(--text-secondary);" id="tangents-summary">
+            🧹 Filtered Verbal Filler &amp; Side Tangents (0)
+          </summary>
+          <div id="tangents-list" style="margin-top:8px;font-size:11.5px;color:var(--text-muted);line-height:1.5;"></div>
+        </details>
+      </section>
+
+      <!-- =================================================================
+           TAB 4: RECALL AUDIT & SOCRATIC COACH (PRIMARY VS REVISION)
+           ================================================================= -->
+      <section id="pane-recall" class="tab-pane">
+        <!-- Dual Accuracy Verdict: Is Primary Right? Is Revision Right? -->
+        <div class="grid-2">
+          <div id="audit-primary-box" class="audit-banner">
+            <strong>Primary Teach-Out Medical Fact-Check:</strong> Not checked yet. Confirm your Primary transcript in Tab 2 to verify accuracy.
+          </div>
+          <div id="audit-revision-box" class="audit-banner">
+            <strong>Revision Recall Medical Audit:</strong> Record and confirm an Uninterrupted Revision in Tab 2 to compare against your Master Puzzle.
+          </div>
+        </div>
+
+        <!-- Active Socratic Queue for Missing / Partial Pieces -->
+        <div id="socratic-section" class="socratic-box" style="display:none;">
+          <div class="card-head">
+            <div style="font-size:12.5px;font-weight:900;color:#fda4af;" id="socratic-counter">🎯 Missing Link 1 of 1</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn" onclick="escalateHintLevel()">💡 Show 4-Word BTR Cue</button>
+              <button type="button" class="btn btn-soft-amber" onclick="revealCurrentMissingPiece()">Reveal &amp; Next</button>
+            </div>
+          </div>
+          <div id="socratic-question-text" style="font-size:13px;line-height:1.52;color:#fff;font-weight:700;"></div>
+          <div id="socratic-cue-text" style="display:none;font-size:12px;font-weight:800;color:#fde68a;"></div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" id="hint-rec-btn" class="btn btn-cyan" onclick="toggleHintRecording()">🎙️ Record Missing Piece</button>
+            <input id="hint-text-input" class="form-control" style="flex:1;min-width:190px;" type="text" placeholder="Or type/edit your answer for this missing link..." />
+            <button type="button" class="btn btn-emerald" onclick="verifyHintAnswer()">✓ Check Answer</button>
+          </div>
+        </div>
+
+        <!-- Piece-by-Piece Comparison Table -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">📊 Piece-by-Piece Recall Breakdown (Master Puzzle vs. Your Revision)</div>
+              <div class="card-sub">Semantic evaluation recognizes valid clinical paraphrasing while flagging omitted cutoffs, drugs of choice, or factual errors.</div>
+            </div>
+            <button type="button" class="btn btn-soft-cyan" onclick="switchStudioTab('transcript'); setStudioRecMode('revise');">🎙️ New Uninterrupted Revision</button>
+          </div>
+          <div id="recall-breakdown-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS & TOAST ==================== -->
+  <div id="modal-backdrop" class="backdrop" onclick="closeModals()"></div>
+
+  <!-- Modal 1: API Key & Model Settings -->
+  <div id="settings-modal" class="modal">
+    <div class="card-head">
+      <h3 style="font-size:15px;font-weight:800;">⚙️ Free Google AI Studio Settings</h3>
+      <button type="button" class="btn" style="min-height:26px;padding:0 8px;" onclick="closeModals()">✕</button>
+    </div>
+    <p style="font-size:11.5px;color:var(--text-muted);line-height:1.5;">
+      Your API key stays 100% locally in your iPad Safari <code>localStorage</code> and talks directly to Google's API. One free key powers <strong>AI audio transcription</strong>, <strong>PDF-to-puzzle extraction</strong>, and <strong>semantic recall grading</strong>.
+    </p>
+    <div style="display:flex;flex-direction:column;gap:9px;">
+      <div>
+        <label style="font-size:11px;font-weight:800;color:var(--text-secondary);">Google AI Studio API Key (Free Tier)</label>
+        <input id="set-gemini-key" class="form-control" style="margin-top:4px;" type="password" placeholder="AIzaSy..." />
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <label style="font-size:11px;font-weight:800;color:var(--text-secondary);">Active Gemini Multimodal Model</label>
+          <button type="button" class="btn btn-soft-cyan" style="min-height:24px;font-size:10px;padding:0 8px;" onclick="fetchAvailableGeminiModels()">🔄 Detect My Free Models</button>
+        </div>
+        <select id="set-gemini-model" class="form-control" style="margin-top:4px;">
+          <option value="gemini-2.5-flash">gemini-2.5-flash (Recommended Multimodal Audio + PDF)</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast Free-Tier Flash-Lite)</option>
+          <option value="gemini-3.6-flash">gemini-3.6-flash (High-Reasoning Multimodal)</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash (Latest Flash)</option>
+          <option value="gemini-2.0-flash">gemini-2.0-flash (Fallback)</option>
+        </select>
+        <input id="set-custom-model" class="form-control" style="margin-top:5px;" type="text" placeholder="Optional custom model ID override (leave blank to use dropdown)" />
+      </div>
+      <div style="border-top:1px solid var(--border-subtle);padding-top:9px;">
+        <label style="font-size:11px;font-weight:800;color:var(--text-secondary);">Optional: Free Groq API Key (Alternative Whisper-v3-Turbo STT)</label>
+        <input id="set-groq-key" class="form-control" style="margin-top:4px;" type="password" placeholder="gsk_... (optional — Gemini handles audio by default)" />
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button type="button" class="btn" onclick="closeModals()">Cancel</button>
+        <button type="button" class="btn btn-emerald" onclick="saveSettings()">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Add Topic / Subtopic under any of the 19 Subjects -->
+  <div id="new-topic-modal" class="modal">
+    <div class="card-head">
+      <h3 style="font-size:15px;font-weight:800;">+ Add Topic / Subtopic (All 19 Subjects)</h3>
+      <button type="button" class="btn" style="min-height:26px;padding:0 8px;" onclick="closeModals()">✕</button>
+    </div>
+    <form onsubmit="createSubtopic(event)" style="display:flex;flex-direction:column;gap:9px;">
+      <div>
+        <label style="font-size:11px;font-weight:700;color:var(--text-secondary);">Subject (19 MBBS Subjects)</label>
+        <select id="nt-subject" class="form-control" style="margin-top:4px;"></select>
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:700;color:var(--text-secondary);">Topic Folder (e.g., Neuroanatomy, Autonomic Pharmacology)</label>
+        <input id="nt-topic" class="form-control" style="margin-top:4px;" type="text" required placeholder="e.g., Cerebrovascular Disease" />
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:700;color:var(--text-secondary);">Subtopic Puzzle Name</label>
+        <input id="nt-subtopic" class="form-control" style="margin-top:4px;" type="text" required placeholder="e.g., Brainstem Stroke Syndromes" />
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn" onclick="closeModals()">Cancel</button>
+        <button type="submit" class="btn btn-cyan">Create Subtopic</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal 3: Add Custom Puzzle Piece / Voice Patch -->
+  <div id="custom-gap-modal" class="modal">
+    <div class="card-head">
+      <h3 style="font-size:15px;font-weight:800;">+ Add Custom Piece / Own-Voice Patch</h3>
+      <button type="button" class="btn" style="min-height:26px;padding:0 8px;" onclick="closeModals()">✕</button>
+    </div>
+    <form onsubmit="submitCustomGapPiece(event)" style="display:flex;flex-direction:column;gap:9px;">
+      <div>
+        <label style="font-size:11px;font-weight:700;color:var(--text-secondary);">Piece Origin</label>
+        <select id="cg-origin" class="form-control" style="margin-top:4px;">
+          <option value="bridge">AI-Bridged INI-CET Pearl / Correction (Cyan)</option>
+          <option value="trap">50/50 Look-Alike Trap (Rose)</option>
+          <option value="spoken">Spoken Core Fact (Amber)</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:700;color:var(--text-secondary);">Core Causal Fact</label>
+        <input id="cg-fact" class="form-control" style="margin-top:4px;" type="text" required placeholder="e.g., Nimodipine prevents day 4-14 vasospasm in SAH" />
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:700;color:var(--text-secondary);">First-Person Read-Aloud Script (To Record in Your Voice)</label>
+        <textarea id="cg-script" class="form-control" style="margin-top:4px;" rows="3" placeholder="e.g., Quick INI-CET bridge here: always give Nimodipine in SAH..."></textarea>
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:700;color:var(--text-secondary);">4-Word BTR Margin Cue</label>
+        <input id="cg-cue" class="form-control" style="margin-top:4px;" type="text" required placeholder="e.g., Nimodipine day 4-14 vasospasm" />
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn" onclick="closeModals()">Cancel</button>
+        <button type="submit" class="btn btn-cyan">Add Piece</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 19-SUBJECT TAXONOMY (4 PROFESSIONAL EXAM BLOCKS)
+    // =========================================================================
+    const EXAM_BLOCKS = {
+      PRE:  { label: '1. Pre-Clinical',     subjects: ['Anatomy', 'Physiology', 'Biochemistry'] },
+      PARA: { label: '2. Para-Clinical',    subjects: ['Pathology', 'Pharmacology', 'Microbiology', 'Forensic Medicine'] },
+      MED:  { label: '3. Medicine & Allied', subjects: ['General Medicine', 'PSM', 'Pediatrics', 'Dermatology', 'Psychiatry', 'Radiodiagnosis'] },
+      SURG: { label: '4. Surgery & Allied',  subjects: ['General Surgery', 'OBGYN', 'Orthopedics', 'ENT', 'Ophthalmology', 'Anesthesiology'] }
+    };
+    const ALL_19_SUBJECTS = Object.keys(EXAM_BLOCKS).reduce((acc, k) => acc.concat(EXAM_BLOCKS[k].subjects), []);
+
+    // =========================================================================
+    // 2. INDEXEDDB STORAGE (AUDIO CLIPS + OPTIONAL PDF CACHE)
+    // =========================================================================
+    const DB_NAME = 'inicet_voice_puzzle_studio_v2';
+    const STORE_AUDIO = 'audio_clips';
+    let dbHandle = null;
+
+    function openAppDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) { resolve(null); return; }
+        let settled = false;
+        const done = (val) => { if (!settled) { settled = true; resolve(val); } };
+        setTimeout(() => done(null), 1200);
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_AUDIO)) db.createObjectStore(STORE_AUDIO);
+          };
+          req.onsuccess = (e) => { dbHandle = e.target.result; done(dbHandle); };
+          req.onerror = () => done(null);
+          req.onblocked = () => done(null);
+        } catch (err) {
+          done(null);
+        }
+      });
+    }
+
+    function saveBlob(key, blob) {
+      return new Promise((resolve) => {
+        if (!dbHandle || !blob) { resolve(false); return; }
+        const tx = dbHandle.transaction(STORE_AUDIO, 'readwrite');
+        tx.objectStore(STORE_AUDIO).put(blob, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    }
+
+    function loadBlob(key) {
+      return new Promise((resolve) => {
+        if (!dbHandle) { resolve(null); return; }
+        const tx = dbHandle.transaction(STORE_AUDIO, 'readonly');
+        const req = tx.objectStore(STORE_AUDIO).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    // =========================================================================
+    // 3. STATE & SEED DATA
+    // =========================================================================
+    const LS_DATA_KEY = 'inicet_studio_puzzles_v2';
+    const LS_CFG_KEY  = 'inicet_studio_cfg_v2';
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(LS_CFG_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { geminiKey: '', geminiModel: 'gemini-2.5-flash', customModel: '', groqKey: '' };
+    }
+
+    let appCfg = loadConfig();
+
+    function getActiveModelId() {
+      return (appCfg.customModel || '').trim() || appCfg.geminiModel || 'gemini-2.5-flash';
+    }
+
+    function createSeedPuzzles() {
+      return [
+        // ==================== BLOCK 1: PRE-CLINICAL (3) ====================
+        {
+          id: 'puz_anat_01',
+          block: 'PRE',
+          subject: 'Anatomy',
+          topic: 'Neuroanatomy',
+          subtopic: 'Cavernous Sinus Contents & Thrombosis',
+          pdfName: '',
+          refNotes: 'Lateral wall top-to-bottom: CN III, IV, V1, V2. Inside sinus with ICA: CN VI (abducens) — earliest nerve affected in cavernous sinus thrombosis.',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+        {
+          id: 'puz_phys_01',
+          block: 'PRE',
+          subject: 'Physiology',
+          topic: 'Cardiovascular Physiology',
+          subtopic: 'Cardiac Cycle & JVP Waveforms',
+          pdfName: '',
+          refNotes: 'a-wave: atrial contraction (absent in AF, giant cannon a-wave in complete heart block). c-wave: tricuspid bulging. v-wave: venous filling. x-descent: atrial relaxation. y-descent: rapid ventricular filling (absent in tamponade, steep in constrictive pericarditis).',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+        {
+          id: 'puz_biochem_01',
+          block: 'PRE',
+          subject: 'Biochemistry',
+          topic: 'Inborn Errors of Metabolism',
+          subtopic: 'Glycogen Storage Diseases (Von Gierke vs Pompe vs McArdle)',
+          pdfName: '',
+          refNotes: 'Type I (Von Gierke): Glucose-6-phosphatase deficiency -> severe fasting hypoglycemia, lactic acidosis, hyperuricemia, hepatomegaly, NO response to glucagon. Type II (Pompe): lysosomal acid alpha-glucosidase -> cardiomegaly + hypotonia. Type V (McArdle): muscle glycogen phosphorylase -> second-wind phenomenon.',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+
+        // ==================== BLOCK 2: PARA-CLINICAL (4) ====================
+        {
+          id: 'puz_path_01',
+          block: 'PARA',
+          subject: 'Pathology',
+          topic: 'Cell Injury & Inflammation',
+          subtopic: 'Granulomatous Inflammation & Sarcoidosis',
+          pdfName: '',
+          refNotes: 'Epithelioid macrophages driven by IFN-gamma (Th1). Sarcoidosis: non-caseating naked granulomas, Schaumann & Asteroid bodies, macrophage 1-alpha-hydroxylase -> hypercalcemia.',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+        {
+          id: 'puz_opc_01',
+          block: 'PARA',
+          subject: 'Pharmacology',
+          topic: 'Autonomic Nervous System',
+          subtopic: 'Organophosphate Poisoning & Oximes',
+          pdfName: '',
+          refNotes: 'Irreversible AChE inhibitor -> DUMBBELLS muscarinic + nicotinic fasciculations. DOC: IV Atropine until lung secretions dry. Pralidoxime regenerates AChE before aging; contraindicated in carbamate poisoning.',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+        {
+          id: 'puz_micro_01',
+          block: 'PARA',
+          subject: 'Microbiology',
+          topic: 'Bacteriology',
+          subtopic: 'Mycobacterium tuberculosis & CBNAAT Resistance',
+          pdfName: '',
+          refNotes: 'Obligate aerobe, mycolic acid cell wall (Ziehl-Neelsen AFB). CBNAAT (GeneXpert) detects M. tuberculosis + rpoB Rifampicin resistance in 2 hours. Line Probe Assay detects INH (katG/inhA) + Rifampicin.',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+        {
+          id: 'puz_fmt_01',
+          block: 'PARA',
+          subject: 'Forensic Medicine',
+          topic: 'Thanatology & Postmortem Changes',
+          subtopic: 'Rigor Mortis, Algor Mortis & Postmortem Lividity',
+          pdfName: '',
+          refNotes: 'Rigor mortis: ATP depletion -> actin-myosin cross-bridge locking; appears 1-2h, fully established 12h, passes off 24-36h (rule of 12). Cherry-red lividity: CO poisoning; chocolate-brown: nitrites/methemoglobinemia.',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+
+        // ==================== BLOCK 3: MEDICINE & ALLIED (6) ====================
+        {
+          id: 'puz_sah_01',
+          block: 'MED',
+          subject: 'General Medicine',
+          topic: 'Cerebrovascular Disease',
+          subtopic: 'Subarachnoid Hemorrhage (SAH) & Vasospasm',
+          pdfName: '',
+          refNotes: 'Berry aneurysm MC at ACom (ADPKD). Thunderclap headache. NCCT Brain first (<6h >95% sensitive), LP xanthochromia if negative. Nimodipine prevents vasospasm days 4–14. Hyponatremia is Cerebral Salt Wasting (hypovolemic -> Normal Saline, NOT fluid restriction).',
+          primaryTranscript: 'Subarachnoid hemorrhage most commonly occurs from rupture of a berry aneurysm at the anterior communicating artery, associated with ADPKD. Patient presents with sudden thunderclap headache. First investigation is NCCT brain, followed by lumbar puncture for xanthochromia if CT is negative.',
+          primaryAudit: { isAccurate: true, summary: 'Core etiology, presentation, and diagnostic workup are medically accurate. Added 2 high-yield INI-CET bridge/trap patches to record in your voice.', corrections: [] },
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: [
+            {
+              id: 'pc_1',
+              fact: 'Berry aneurysm rupture (MC: ACom; associated with ADPKD) causes basal cistern subarachnoid hemorrhage.',
+              origin: 'spoken',
+              cue: 'ACom berry aneurysm; ADPKD',
+              hintQ: 'What is the most common vascular lesion, arterial site, and renal syndrome linked to non-traumatic SAH?',
+              distantLinkTo: null,
+              patchScript: '',
+              patchRecorded: false
+            },
+            {
+              id: 'pc_2',
+              fact: 'Presents with thunderclap headache; NCCT Brain is first-line (<6h >95% sensitive), with LP xanthochromia if negative.',
+              origin: 'spoken',
+              cue: 'Thunderclap; NCCT then LP',
+              hintQ: 'What is the hallmark headache presentation and step-by-step diagnostic sequence for SAH?',
+              distantLinkTo: null,
+              patchScript: '',
+              patchRecorded: false
+            },
+            {
+              id: 'pc_3',
+              fact: 'Nimodipine (oral) is DOC to prevent delayed cerebral vasospasm (days 4–14) after SAH.',
+              origin: 'bridge',
+              cue: 'Nimodipine day 4–14 vasospasm',
+              hintQ: 'Which calcium channel blocker prevents delayed ischemic vasospasm between days 4 and 14 after SAH?',
+              distantLinkTo: 'pc_1',
+              patchScript: 'Quick INI-CET bridge here: after subarachnoid hemorrhage, oral Nimodipine is the drug of choice specifically to prevent delayed cerebral vasospasm between days 4 and 14.',
+              patchRecorded: false
+            },
+            {
+              id: 'pc_4',
+              fact: '50/50 Trap: SAH hyponatremia is Cerebral Salt Wasting (hypovolemic → Normal Saline), whereas TBM causes SIADH (fluid restriction).',
+              origin: 'trap',
+              cue: 'CSW hypovolemic NS vs SIADH',
+              hintQ: 'Why must you avoid fluid restriction when treating hyponatremia in a patient with SAH?',
+              distantLinkTo: 'pc_3',
+              patchScript: 'Classic 50-50 trap: SAH causes hypovolemic cerebral salt wasting, so treat with Normal Saline—never restrict fluids because hypovolemia worsens cerebral vasospasm.',
+              patchRecorded: false
+            }
+          ]
+        },
+        {
+          id: 'puz_psm_01',
+          block: 'MED',
+          subject: 'PSM',
+          topic: 'Biostatistics & Screening',
+          subtopic: 'Sensitivity, Specificity, PPV & Likelihood Ratios',
+          pdfName: '',
+          refNotes: 'Sensitivity = TP/(TP+FN) (SnNOut: rules out when negative). Specificity = TN/(TN+FP) (SpPIn: rules in when positive). PPV & NPV depend on prevalence; Sensitivity, Specificity & Likelihood Ratios are independent of prevalence.',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+        {
+          id: 'puz_peds_01',
+          block: 'MED',
+          subject: 'Pediatrics',
+          topic: 'Neonatology',
+          subtopic: 'Neonatal Resuscitation (NRP) & APGAR Cutoffs',
+          pdfName: '',
+          refNotes: 'Initial steps: warm, dry, stimulate, position airway (30 sec). PPV if HR <100 or apnea/gasping (room air 21% FiO2 for term >=35 wks). Chest compressions (3:1 ratio, 100% O2) if HR <60 despite 30 sec effective PPV.',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+        {
+          id: 'puz_derm_01',
+          block: 'MED',
+          subject: 'Dermatology',
+          topic: 'Vesiculobullous Disorders',
+          subtopic: 'Pemphigus Vulgaris vs Bullous Pemphigoid',
+          pdfName: '',
+          refNotes: 'Pemphigus Vulgaris: IgG against Desmoglein 3 & 1 -> flaccid intraepidermal blisters, Nikolsky positive, oral mucosal involvement common, fish-net DIF. Bullous Pemphigoid: IgG against BP180/BP230 hemidesmosomes -> tense subepidermal bullae, Nikolsky negative, elderly, linear BMZ DIF.',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+        {
+          id: 'puz_psych_01',
+          block: 'MED',
+          subject: 'Psychiatry',
+          topic: 'Psychopharmacology',
+          subtopic: 'Lithium Toxicity & Mood Stabilizers',
+          pdfName: '',
+          refNotes: 'Therapeutic range: 0.6–1.2 mEq/L; toxicity >1.5 mEq/L (coarse tremor, ataxia, confusion, nephrogenic DI). Precipitated by thiazides, NSAIDs, ACEi, dehydration. Hemodialysis if >2.5 mEq/L with severe neuro signs or >4.0 mEq/L.',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+        {
+          id: 'puz_radio_01',
+          block: 'MED',
+          subject: 'Radiodiagnosis',
+          topic: 'Neuroradiology & Chest Imaging',
+          subtopic: 'EDH vs SDH CT Signs & Pneumothorax',
+          pdfName: '',
+          refNotes: 'EDH: biconvex/lentiform hyperdensity, limited by sutures, crosses midline (MMA). SDH: crescentic hyperdensity, crosses sutures, limited by falx/tentorium (bridging veins). Supine CXR pneumothorax: Deep Sulcus Sign.',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+
+        // ==================== BLOCK 4: SURGERY & ALLIED (6) ====================
+        {
+          id: 'puz_surg_01',
+          block: 'SURG',
+          subject: 'General Surgery',
+          topic: 'Trauma & Critical Care',
+          subtopic: 'Tension Pneumothorax vs Cardiac Tamponade',
+          pdfName: '',
+          refNotes: 'Both cause obstructive shock with distended neck veins. Tension PTX: hyperresonant + absent breath sounds + tracheal shift away -> needle decompression 5th ICS anterior/mid-axillary. Tamponade: muffled heart sounds + clear lungs + central trachea -> pericardiocentesis.',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+        {
+          id: 'puz_obgyn_01',
+          block: 'SURG',
+          subject: 'OBGYN',
+          topic: 'Hypertensive Disorders of Pregnancy',
+          subtopic: 'Preeclampsia, Eclampsia & MgSO4 Regimen',
+          pdfName: '',
+          refNotes: 'DOC for eclamptic seizures: MgSO4 (Pritchard: 4g IV + 10g IM loading, 5g IM q4h maintenance). Earliest toxicity sign: loss of patellar deep tendon reflex; antidote: 10% IV Calcium Gluconate (10 mL over 10 min).',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+        {
+          id: 'puz_ortho_01',
+          block: 'SURG',
+          subject: 'Orthopedics',
+          topic: 'Upper Limb Trauma',
+          subtopic: 'Supracondylar Fracture Humerus & Volkmann Ischemia',
+          pdfName: '',
+          refNotes: 'MC nerve injured overall & in extension type: Anterior Interosseous Nerve (AIN -> OK sign lost); flexion type: Ulnar nerve. Artery injured: Brachial artery -> 5 Ps compartment syndrome -> Volkmann ischemic contracture.',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+        {
+          id: 'puz_ent_01',
+          block: 'SURG',
+          subject: 'ENT',
+          topic: 'Otology & Laryngology',
+          subtopic: 'Meniere Disease & Tuning Fork Tests (Rinne / Weber)',
+          pdfName: '',
+          refNotes: 'Endolymphatic hydrops -> triad of episodic vertigo, fluctuating SNHL (low-frequency first), roaring tinnitus + aural fullness. Rinne positive (AC > BC) in normal & SNHL; Rinne negative (BC > AC) in conductive loss; Weber lateralizes to deaf ear in CHL and better ear in SNHL.',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+        {
+          id: 'puz_ophth_01',
+          block: 'SURG',
+          subject: 'Ophthalmology',
+          topic: 'Glaucoma & Neuro-Ophthalmology',
+          subtopic: 'Acute Angle-Closure Glaucoma vs Anterior Uveitis',
+          pdfName: '',
+          refNotes: 'Acute ACG: mid-dilated vertically oval non-reacting pupil, shallow AC, stony hard eye, haloes -> IV Mannitol + Acetazolamide + Pilocarpine (after IOP drops) + definitive laser peripheral iridotomy. Anterior Uveitis: small constricted pupil, circumcorneal congestion, keratic precipitates -> topical steroids + cycloplegics (atropine).',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        },
+        {
+          id: 'puz_anes_01',
+          block: 'SURG',
+          subject: 'Anesthesiology',
+          topic: 'Neuromuscular Blockers & Inhalational Agents',
+          subtopic: 'Succinylcholine, Malignant Hyperthermia & Dantrolene',
+          pdfName: '',
+          refNotes: 'Succinylcholine: depolarizing NMB -> phase I block (no fade, fasciculations), contraindicated in burns >24h, crush injury, hyperkalemia, denervation. Malignant Hyperthermia (RYR1 mutation, triggered by Halothane/Succinylcholine): earliest sign is sudden rise in ETCO2 -> IV Dantrolene.',
+          primaryTranscript: '',
+          primaryAudit: null,
+          revisionTranscript: '',
+          revisionAudit: null,
+          tangents: [],
+          hasPrimaryAudio: false,
+          lastScore: null,
+          pieces: []
+        }
+      ];
+    }
+
+    function loadPuzzles() {
+      const seeds = createSeedPuzzles();
+      try {
+        const raw = localStorage.getItem(LS_DATA_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) {
+            const existingSubjs = new Set(parsed.map(p => p.subject));
+            const missingSeeds = seeds.filter(s => !existingSubjs.has(s.subject));
+            return missingSeeds.length ? [...parsed, ...missingSeeds] : parsed;
+          }
+        }
+      } catch (e) {}
+      return seeds;
+    }
+
+    let puzzles = loadPuzzles();
+    let activeBlock = 'MED';
+    let selectedPuzzleId = puzzles[0].id;
+    let activeStudioTab = 'transcript'; // 'pdf' | 'transcript' | 'puzzle' | 'recall'
+    let studioRecMode = 'primary';      // 'primary' | 'revise'
+
+    // In-memory staging for current audio clip & PDF before commit
+    let pendingPdfFile = null;
+    let stagedAudioBlob = null;
+    let stagedAudioMime = 'audio/mp4';
+
+    // Socratic Hint runtime
+    let socraticQueue = [];
+    let socraticIdx = 0;
+    let socraticHintLevel = 1;
+
+    function persistPuzzles() {
+      try { localStorage.setItem(LS_DATA_KEY, JSON.stringify(puzzles)); } catch (e) {}
+    }
+
+    function getActivePuzzle() {
+      return puzzles.find(p => p.id === selectedPuzzleId) || puzzles[0];
+    }
+
+    function getSubjectBlock(subj) {
+      for (const [blk, data] of Object.entries(EXAM_BLOCKS)) {
+        if (data.subjects.includes(subj)) return blk;
+      }
+      return 'MED';
+    }
+
+    // =========================================================================
+    // 4. GEMINI & GROQ FREE-TIER API CLIENT (SAFE BASE64 + ROBUST JSON PARSER)
+    // =========================================================================
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const dataUrl = reader.result || '';
+          const idx = dataUrl.indexOf(',');
+          resolve(idx >= 0 ? dataUrl.slice(idx + 1) : '');
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function cleanMimeType(rawMime, fallback) {
+      const m = String(rawMime || fallback || 'audio/mp4').split(';')[0].trim().toLowerCase();
+      if (m === 'audio/x-m4a' || m === 'audio/m4a') return 'audio/mp4';
+      return m || fallback;
+    }
+
+    function extractJSON(text) {
+      const cleaned = String(text || '').trim()
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+      try { return JSON.parse(cleaned); } catch (e) {}
+      const firstBrace = cleaned.indexOf('{');
+      const lastBrace = cleaned.lastIndexOf('}');
+      if (firstBrace >= 0 && lastBrace > firstBrace) {
+        return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+      }
+      throw new Error('AI returned unexpected format instead of valid JSON.');
+    }
+
+    function setBusy(isBusy, msg) {
+      const bar = document.getElementById('ai-busy-bar');
+      document.getElementById('ai-busy-text').textContent = msg || 'Working with Gemini AI...';
+      bar.classList.toggle('active', !!isBusy);
+    }
+
+    async function callGeminiAPI(parts, expectJson = false) {
+      if (!appCfg.geminiKey) {
+        openSettingsModal();
+        throw new Error('Please paste your free Google AI Studio API key first.');
+      }
+
+      const primaryModel = getActiveModelId();
+      const fallbacks = [primaryModel, 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.0-flash'];
+      const uniqueModels = [...new Set(fallbacks.filter(Boolean))];
+
+      const payload = {
+        contents: [{ role: 'user', parts }],
+        generationConfig: expectJson
+          ? { responseMimeType: 'application/json' }
+          : {}
+      };
+
+      let lastErr = '';
+      for (const model of uniqueModels) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(appCfg.geminiKey)}`;
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok) {
+          const text = ((data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [])
+            .map(p => p.text || '')
+            .join('\n')
+            .trim();
+          if (!text) throw new Error('Empty response returned by Gemini.');
+          return expectJson ? extractJSON(text) : text;
+        }
+        lastErr = (data && data.error && data.error.message) || `HTTP ${resp.status}`;
+        // If 404 model not found, automatically try next fallback model; otherwise stop
+        if (resp.status !== 404) {
+          throw new Error(`Gemini API (${model}): ${lastErr}`);
+        }
+      }
+      throw new Error(`All Gemini models failed: ${lastErr}. Open Settings and tap "Detect My Free Models".`);
+    }
+
+    async function callGroqWhisper(blob, mime) {
+      const ext = mime.includes('webm') ? 'webm' : (mime.includes('wav') ? 'wav' : (mime.includes('mp3') ? 'mp3' : 'm4a'));
+      const fd = new FormData();
+      fd.append('file', blob, `recording.${ext}`);
+      fd.append('model', 'whisper-large-v3-turbo');
+      fd.append('language', 'en');
+      fd.append('prompt', 'INI-CET medical postgraduate exam terms, Indian medical English, drug names, syndromes, anatomical eponyms.');
+
+      const resp = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${appCfg.groqKey}` },
+        body: fd
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error((data && data.error && data.error.message) || `Groq HTTP ${resp.status}`);
+      return (data.text || '').trim();
+    }
+
+    async function fetchAvailableGeminiModels() {
+      const key = document.getElementById('set-gemini-key').value.trim() || appCfg.geminiKey;
+      if (!key) { showToast('Paste your Google AI Studio API key first'); return; }
+      setBusy(true, 'Querying Google AI Studio for your available models...');
+      try {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+        const data = await resp.json();
+        if (!resp.ok) throw new Error((data && data.error && data.error.message) || `HTTP ${resp.status}`);
+        const models = (data.models || [])
+          .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+          .map(m => m.name.replace(/^models\//, ''))
+          .filter(id => id.includes('flash') || id.includes('gemini'));
+
+        if (!models.length) throw new Error('No generateContent models found for this key.');
+        const sel = document.getElementById('set-gemini-model');
+        sel.innerHTML = models.map(m => `<option value="${escapeHTML(m)}">${escapeHTML(m)}</option>`).join('');
+        const best = models.find(m => m.includes('2.5-flash') && !m.includes('image')) ||
+                     models.find(m => m.includes('flash') && !m.includes('image')) ||
+                     models[0];
+        sel.value = best;
+        showToast(`Found ${models.length} models! Selected ${best}.`);
+      } catch (err) {
+        showToast(`Model check failed: ${err.message}`);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    // =========================================================================
+    // 5. NAVIGATION & UI RENDERING
+    // =========================================================================
+    function updateApiPill() {
+      const pill = document.getElementById('api-status-pill');
+      if (appCfg.geminiKey) {
+        pill.className = 'api-pill ready';
+        pill.textContent = `✓ Gemini Ready (${getActiveModelId()})`;
+      } else {
+        pill.className = 'api-pill';
+        pill.textContent = '⚙️ Set Free Gemini API Key';
+      }
+    }
+
+    function switchExamBlock(blk) {
+      activeBlock = blk;
+      ['PRE', 'PARA', 'MED', 'SURG'].forEach(k => document.getElementById(`blk-${k}`).classList.toggle('active', k === blk));
+      renderTaxonomyTree();
+    }
+
+    function switchStudioTab(tab) {
+      activeStudioTab = tab;
+      ['pdf', 'transcript', 'puzzle', 'recall'].forEach(t => {
+        document.getElementById(`stab-${t}`).classList.toggle('active', t === tab);
+        document.getElementById(`pane-${t}`).classList.toggle('active', t === tab);
+      });
+    }
+
+    function setStudioRecMode(mode) {
+      if (isRecordingStudio) { showToast('Stop current recording before switching mode'); return; }
+      studioRecMode = mode;
+      document.getElementById('rec-mode-primary').className = `mode-choice ${mode === 'primary' ? 'active-primary' : ''}`;
+      document.getElementById('rec-mode-revise').className = `mode-choice ${mode === 'revise' ? 'active-revise' : ''}`;
+
+      const btn = document.getElementById('main-record-btn');
+      btn.className = `big-mic-btn ${mode === 'revise' ? 'revise-style' : ''}`;
+      document.getElementById('main-rec-label').textContent =
+        mode === 'primary' ? 'Start Primary Recording' : 'Start Uninterrupted Revision';
+
+      document.getElementById('btn-ok-commit').textContent =
+        mode === 'primary' ? '✓ OK — Fact-Check & Build Puzzle' : '✓ OK — Compare & Grade Recall';
+
+      document.getElementById('ok-gate-helper').textContent =
+        mode === 'primary'
+          ? 'Review predicted speech, edit any medical term, then tap OK to fact-check & assemble your puzzle.'
+          : 'Review predicted revision speech, edit if needed, then tap OK to compare against Primary & Master Puzzle.';
+
+      stagedAudioBlob = null;
+      document.getElementById('studio-preview-player').style.display = 'none';
+      document.getElementById('btn-ai-transcribe').disabled = true;
+      const p = getActivePuzzle();
+      if (p) {
+        document.getElementById('transcript-draft-input').value =
+          mode === 'primary' ? (p.primaryTranscript || '') : (p.revisionTranscript || '');
+        updateDraftWordCount();
+      }
+    }
+
+    function renderTaxonomyTree() {
+      const container = document.getElementById('tree-scroll');
+      const query = document.getElementById('tree-search').value.trim().toLowerCase();
+      const subjects = query ? ALL_19_SUBJECTS : EXAM_BLOCKS[activeBlock].subjects;
+
+      let html = '';
+      subjects.forEach(subj => {
+        const subjPuzzles = puzzles.filter(p => p.subject === subj);
+        const filtered = query
+          ? subjPuzzles.filter(p =>
+              p.subject.toLowerCase().includes(query) ||
+              p.topic.toLowerCase().includes(query) ||
+              p.subtopic.toLowerCase().includes(query)
+            )
+          : subjPuzzles;
+
+        if (query && filtered.length === 0 && !subj.toLowerCase().includes(query)) return;
+
+        const byTopic = new Map();
+        filtered.forEach(p => {
+          if (!byTopic.has(p.topic)) byTopic.set(p.topic, []);
+          byTopic.get(p.topic).push(p);
+        });
+
+        let bodyHtml = '';
+        if (byTopic.size === 0) {
+          bodyHtml = `<div style="font-size:10.5px;color:var(--text-muted);padding:2px;">No subtopics yet — tap <strong>+ Add Topic</strong>.</div>`;
+        } else {
+          byTopic.forEach((items, topicName) => {
+            bodyHtml += `<div class="topic-label">📂 ${escapeHTML(topicName)}</div>`;
+            items.forEach(p => {
+              const isAct = p.id === selectedPuzzleId;
+              const unpatched = p.pieces.filter(pc => (pc.origin === 'bridge' || pc.origin === 'trap') && !pc.patchRecorded).length;
+              let badge = `<span class="pill-mini pill-empty">Empty</span>`;
+              if (p.lastScore !== null && p.lastScore !== undefined) {
+                badge = `<span class="pill-mini ${p.lastScore >= 80 ? 'pill-done' : 'pill-amber'}">${p.lastScore}%</span>`;
+              } else if (p.pieces.length > 0) {
+                badge = unpatched > 0
+                  ? `<span class="pill-mini pill-patch">${unpatched} Patch</span>`
+                  : `<span class="pill-mini pill-done">✓ ${p.pieces.length}p</span>`;
+              }
+              bodyHtml += `
+                <div class="subtopic-item ${isAct ? 'active' : ''}" onclick="selectPuzzle('${p.id}')">
+                  <span class="subtopic-title">${escapeHTML(p.subtopic)}</span>
+                  ${badge}
+                </div>`;
+            });
+          });
+        }
+
+        html += `
+          <div class="subj-card">
+            <div class="subj-head">
+              <span class="subj-name">${escapeHTML(subj)}</span>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="subj-meta">${subjPuzzles.length}</span>
+                <button type="button" class="btn" style="min-height:22px;padding:0 7px;font-size:10px;" onclick="openNewTopicForSubject('${escapeHTML(subj)}')">+ Add</button>
+              </div>
+            </div>
+            <div class="subj-body">${bodyHtml}</div>
+          </div>`;
+      });
+
+      container.innerHTML = html || `<div style="font-size:11.5px;color:var(--text-muted);padding:10px;">No matches found.</div>`;
+    }
+
+    function selectPuzzle(puzzleId) {
+      selectedPuzzleId = puzzleId;
+      const p = getActivePuzzle();
+      if (p) {
+        const blk = getSubjectBlock(p.subject);
+        if (blk !== activeBlock) {
+          activeBlock = blk;
+          ['PRE', 'PARA', 'MED', 'SURG'].forEach(k => document.getElementById(`blk-${k}`).classList.toggle('active', k === blk));
+        }
+      }
+      pendingPdfFile = null;
+      stagedAudioBlob = null;
+      document.getElementById('pdf-file-input').value = '';
+      document.getElementById('pdf-meta-bar').style.display = 'none';
+      document.getElementById('studio-preview-player').style.display = 'none';
+      document.getElementById('btn-ai-transcribe').disabled = true;
+
+      rebuildSocraticQueue(p);
+      renderTaxonomyTree();
+      renderActivePuzzle();
+    }
+
+    function renderActivePuzzle() {
+      const p = getActivePuzzle();
+      if (!p) return;
+
+      // Banner & Metrics
+      document.getElementById('anki-deck-path').textContent = `INI_CET::${p.subject}::${p.topic}::${p.subtopic}`;
+      const patchable = p.pieces.filter(pc => pc.origin === 'bridge' || pc.origin === 'trap');
+      const patched = patchable.filter(pc => pc.patchRecorded);
+      document.getElementById('metric-pieces').textContent = `${p.pieces.length} Pieces`;
+      document.getElementById('metric-patches').textContent = `${patched.length}/${patchable.length} Voice Patches`;
+
+      const recPill = document.getElementById('metric-recall');
+      if (p.lastScore !== null && p.lastScore !== undefined) {
+        recPill.textContent = `Recall: ${p.lastScore}%`;
+        recPill.className = `pill-mini ${p.lastScore >= 80 ? 'pill-done' : 'pill-amber'}`;
+      } else {
+        recPill.textContent = 'Not Tested';
+        recPill.className = 'pill-mini pill-empty';
+      }
+
+      // Tab 1: Reference Notes
+      document.getElementById('ref-notes-input').value = p.refNotes || '';
+
+      // Tab 2: Confirmed Transcripts & Draft Box
+      document.getElementById('confirmed-primary-view').textContent =
+        p.primaryTranscript || 'No confirmed primary transcript yet.';
+      document.getElementById('confirmed-revision-view').textContent =
+        p.revisionTranscript || 'No revision recall recorded yet.';
+      if (!stagedAudioBlob) {
+        document.getElementById('transcript-draft-input').value =
+          studioRecMode === 'primary' ? (p.primaryTranscript || '') : (p.revisionTranscript || '');
+        updateDraftWordCount();
+      }
+
+      // Tab 3: Primary Fact-Check Banner, Puzzle Chain & Own-Voice Playlist
+      renderPuzzleTab(p);
+
+      // Tab 4: Recall Audit & Socratic Queue
+      renderRecallTab(p);
+    }
+
+    function renderPuzzleTab(p) {
+      // Fact-Check Banner
+      const fcBanner = document.getElementById('primary-factcheck-banner');
+      if (p.primaryAudit && p.primaryAudit.summary) {
+        fcBanner.style.display = 'block';
+        fcBanner.className = `audit-banner ${p.primaryAudit.isAccurate ? 'ok' : 'warn'}`;
+        const corrHtml = (p.primaryAudit.corrections || []).length
+          ? `<div style="margin-top:5px;"><strong>Corrections flagged:</strong> ${p.primaryAudit.corrections.map(c => escapeHTML(c)).join(' • ')}</div>`
+          : '';
+        fcBanner.innerHTML = `<strong>${p.primaryAudit.isAccurate ? '✓ Primary Teach-Out Fact-Check Passed:' : '⚠️ Medical Correction Flagged in Primary Teach-Out:'}</strong> ${escapeHTML(p.primaryAudit.summary)}${corrHtml}`;
+      } else {
+        fcBanner.style.display = 'none';
+      }
+
+      // Puzzle Chain
+      const chainEl = document.getElementById('puzzle-chain');
+      if (!p.pieces.length) {
+        chainEl.innerHTML = `
+          <div class="card" style="text-align:center;padding:24px;">
+            <div style="font-size:14px;font-weight:800;color:#fff;">No Puzzle Pieces Yet for ${escapeHTML(p.subtopic)}</div>
+            <div style="font-size:12px;color:var(--text-muted);line-height:1.5;">
+              Go to <strong>📄 Tab 1 (Source PDF)</strong> to extract a puzzle from a chapter PDF, or go to <strong>🎙️ Tab 2 (Record &amp; Transcript)</strong> to teach the topic aloud and press OK.
+            </div>
+          </div>`;
+      } else {
+        const idxMap = new Map(p.pieces.map((pc, i) => [pc.id, i + 1]));
+        chainEl.innerHTML = p.pieces.map((pc, idx) => {
+          const originLabel = {
+            spoken: 'Spoken by You',
+            pdf: 'From Source PDF',
+            bridge: pc.patchRecorded ? 'INI-CET Bridge (Recorded ✓)' : 'INI-CET Bridge (Record Patch)',
+            trap: pc.patchRecorded ? '50/50 Trap (Recorded ✓)' : '50/50 Trap (Record Patch)'
+          }[pc.origin] || 'Puzzle Piece';
+
+          const distantHtml = pc.distantLinkTo && idxMap.has(pc.distantLinkTo)
+            ? `<span class="distant-badge">⇄ Distant Link to #${idxMap.get(pc.distantLinkTo)}</span>`
+            : '';
+
+          const connHtml = idx > 0
+            ? `<div class="puzzle-connector"><div class="conn-line"></div><span>${pc.distantLinkTo ? 'Distant Causal Link →' : 'Leads to →'}</span></div>`
+            : '';
+
+          const needsPatch = (pc.origin === 'bridge' || pc.origin === 'trap' || pc.patchScript);
+          const isRecThis = (activePatchPieceId === pc.id);
+          const patchBoxHtml = needsPatch ? `
+            <div class="inline-patch-box ${pc.patchRecorded ? 'recorded' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:900;text-transform:uppercase;color:${pc.patchRecorded ? '#6ee7b7' : '#67e8f9'};">
+                <span>Read-Aloud Script (Record in Your Own Voice)</span>
+                <span>${pc.patchRecorded ? '✓ Saved to Master Playlist' : 'Pending Voice Patch'}</span>
+              </div>
+              <div class="patch-script-txt">"${escapeHTML(pc.patchScript || pc.fact)}"</div>
+              <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                <button type="button" class="btn ${isRecThis ? 'btn-rose' : 'btn-cyan'}" style="min-height:29px;font-size:11px;" onclick="togglePatchRecording('${pc.id}')">
+                  ${isRecThis ? '⏹ Stop & Save My Voice' : (pc.patchRecorded ? '🔄 Re-Record Patch' : '🎙️ Record Patch in My Voice')}
+                </button>
+                ${pc.patchRecorded ? `<button type="button" class="btn" style="min-height:29px;font-size:11px;" onclick="playClipKey('${p.id}__patch__${pc.id}')">▶ Play My Patch</button>` : ''}
+              </div>
+            </div>` : '';
+
+          return `
+            ${connHtml}
+            <div class="puzzle-piece origin-${pc.origin}">
+              <div class="piece-top">
+                <div class="piece-badges">
+                  <span class="piece-num">#${idx + 1}</span>
+                  <span class="origin-tag ${pc.origin}">${originLabel}</span>
+                  ${distantHtml}
+                </div>
+                <button type="button" class="btn" style="min-height:24px;padding:0 7px;font-size:10px;" onclick="deletePuzzlePiece('${pc.id}')">✕</button>
+              </div>
+              <div class="piece-fact">${escapeHTML(pc.fact)}</div>
+              <div class="piece-cue">4-Word BTR Cue: ${escapeHTML(pc.cue)}</div>
+              ${patchBoxHtml}
+            </div>`;
+        }).join('');
+      }
+
+      // Tangents
+      const tangents = p.tangents || [];
+      document.getElementById('tangents-summary').textContent = `🧹 Filtered Verbal Filler & Side Tangents (${tangents.length})`;
+      document.getElementById('tangents-list').innerHTML = tangents.length
+        ? tangents.map(t => `<div style="padding:4px 0;border-bottom:1px dashed var(--border-subtle);">• "${escapeHTML(t)}"</div>`).join('')
+        : 'No off-topic tangents filtered for this subtopic.';
+
+      refreshPlaylistClips(p);
+    }
+
+    function renderRecallTab(p) {
+      // Primary Audit Box
+      const pBox = document.getElementById('audit-primary-box');
+      if (p.primaryAudit && p.primaryAudit.summary) {
+        pBox.className = `audit-banner ${p.primaryAudit.isAccurate ? 'ok' : 'warn'}`;
+        pBox.innerHTML = `<strong>Primary Teach-Out Fact-Check (${p.primaryAudit.isAccurate ? 'Accurate ✓' : 'Needs Review ⚠️'}):</strong><br>${escapeHTML(p.primaryAudit.summary)}`;
+      } else {
+        pBox.className = 'audit-banner';
+        pBox.innerHTML = `<strong>Primary Teach-Out Medical Fact-Check:</strong> Confirm your Primary transcript in Tab 2 to verify medical accuracy.`;
+      }
+
+      // Revision Audit Box
+      const rBox = document.getElementById('audit-revision-box');
+      const rev = p.revisionAudit;
+      if (rev) {
+        rBox.className = `audit-banner ${rev.medicallyAccurate && (p.lastScore || 0) >= 80 ? 'ok' : 'warn'}`;
+        const errTxt = (rev.factualErrors || []).length
+          ? `<div style="margin-top:5px;"><strong>Factual Slips in Revision:</strong> ${rev.factualErrors.map(e => escapeHTML(e)).join(' • ')}</div>`
+          : '';
+        rBox.innerHTML = `<strong>Revision Recall Score: ${p.lastScore}% (${rev.medicallyAccurate ? 'Medically Accurate ✓' : 'Factual Error Caught ⚠️'})</strong><br>${escapeHTML(rev.overallFeedback || '')}${errTxt}`;
+      } else {
+        rBox.className = 'audit-banner';
+        rBox.innerHTML = `<strong>Revision Recall Audit:</strong> Switch Tab 2 to <strong>Uninterrupted Revision</strong>, record your full recall, confirm transcript, and press OK.`;
+      }
+
+      // Socratic Queue
+      const socSec = document.getElementById('socratic-section');
+      if (socraticQueue.length && socraticIdx < socraticQueue.length) {
+        const cur = socraticQueue[socraticIdx];
+        socSec.style.display = 'flex';
+        document.getElementById('socratic-counter').textContent = `🎯 Missing Link ${socraticIdx + 1} of ${socraticQueue.length}`;
+        document.getElementById('socratic-question-text').textContent = cur.socraticHint || cur.hintQ || `What causal step connects to "${cur.cue}"?`;
+        const cueEl = document.getElementById('socratic-cue-text');
+        if (socraticHintLevel >= 2) {
+          cueEl.style.display = 'block';
+          cueEl.textContent = `4-Word BTR Margin Cue: ${cur.cue}`;
+        } else {
+          cueEl.style.display = 'none';
+        }
+      } else {
+        socSec.style.display = 'none';
+      }
+
+      // Breakdown List
+      const listEl = document.getElementById('recall-breakdown-list');
+      if (!p.pieces.length) {
+        listEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">Build a puzzle first in Tab 1 (PDF) or Tab 2 (Primary Teach-Out).</div>`;
+        return;
+      }
+
+      const evalMap = new Map();
+      if (rev && Array.isArray(rev.pieceResults)) {
+        rev.pieceResults.forEach(r => evalMap.set(r.pieceId, r));
+      }
+
+      listEl.innerHTML = p.pieces.map((pc, idx) => {
+        const ev = evalMap.get(pc.id);
+        const st = ev ? ev.status : 'untested';
+        const badgeHtml = {
+          matched: `<span class="pill-mini pill-done">✓ Nailed</span>`,
+          partial: `<span class="pill-mini pill-amber">~ Partial</span>`,
+          missed:  `<span class="pill-mini pill-rose">✕ Missed</span>`,
+          untested:`<span class="pill-mini pill-empty">Not Graded Yet</span>`
+        }[st] || `<span class="pill-mini pill-empty">Not Graded</span>`;
+
+        const noteHtml = ev && ev.feedback
+          ? `<div style="font-size:11.5px;color:#cbd5e1;"><strong>Comparison Note:</strong> ${escapeHTML(ev.feedback)}</div>`
+          : '';
+
+        return `
+          <div class="rev-row ${st}">
+            <div class="piece-top">
+              <div class="piece-badges">
+                <span class="piece-num">#${idx + 1}</span>
+                <span class="origin-tag ${pc.origin}">${pc.origin}</span>
+                ${badgeHtml}
+              </div>
+              <span style="font-size:10.5px;color:#fde68a;font-weight:700;">${escapeHTML(pc.cue)}</span>
+            </div>
+            <div style="font-size:12.5px;font-weight:700;color:#fff;line-height:1.45;">${escapeHTML(pc.fact)}</div>
+            ${noteHtml}
+          </div>`;
+      }).join('');
+    }
+
+    function normalizeAuditAndScore(p) {
+      if (!p || !p.revisionAudit || !Array.isArray(p.revisionAudit.pieceResults)) {
+        if (p) p.lastScore = null;
+        return;
+      }
+      if (!p.pieces.length) {
+        p.revisionAudit.pieceResults = [];
+        p.lastScore = null;
+        return;
+      }
+      const rawMap = new Map();
+      p.revisionAudit.pieceResults.forEach(r => {
+        if (r && r.pieceId && !rawMap.has(r.pieceId)) rawMap.set(r.pieceId, r);
+      });
+      // Enforce strict 1-to-1 bijection over current p.pieces: M + P + U === N
+      const normalized = p.pieces.map(pc => {
+        const prev = rawMap.get(pc.id);
+        const st = (prev && ['matched', 'partial', 'missed'].includes(prev.status)) ? prev.status : 'missed';
+        return {
+          pieceId: pc.id,
+          status: st,
+          feedback: (prev && prev.feedback) ? prev.feedback : (st === 'missed' ? 'Not covered in revision speech.' : ''),
+          socraticHint: (prev && prev.socraticHint) ? prev.socraticHint : (st === 'matched' ? '' : pc.hintQ)
+        };
+      });
+      p.revisionAudit.pieceResults = normalized;
+      const matched = normalized.filter(r => r.status === 'matched').length;
+      const partial = normalized.filter(r => r.status === 'partial').length;
+      const rawScore = Math.round(((matched + partial * 0.5) / p.pieces.length) * 100);
+      p.lastScore = Math.max(0, Math.min(100, rawScore));
+    }
+
+    function rebuildSocraticQueue(p) {
+      socraticQueue = [];
+      socraticIdx = 0;
+      socraticHintLevel = 1;
+      if (!p || !p.revisionAudit || !Array.isArray(p.revisionAudit.pieceResults)) return;
+      normalizeAuditAndScore(p);
+      const resultMap = new Map(p.revisionAudit.pieceResults.map(r => [r.pieceId, r]));
+      p.pieces.forEach(pc => {
+        const res = resultMap.get(pc.id);
+        if (!res || res.status === 'missed' || res.status === 'partial') {
+          socraticQueue.push({ ...pc, socraticHint: (res && res.socraticHint) || pc.hintQ });
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. TAB 1 ACTIONS: PDF UPLOAD & EXTRACTION
+    // =========================================================================
+    function handlePdfSelect(event) {
+      const file = (event.target.files && event.target.files[0]);
+      if (!file) return;
+      const sizeMb = file.size / (1024 * 1024);
+      if (sizeMb > 14.5) {
+        showToast(`PDF is ${sizeMb.toFixed(1)} MB (Base64 = ${(sizeMb * 4 / 3).toFixed(1)} MB > 20 MB Gemini limit). Slice under 14.5 MB with PDF Splicer first!`);
+        return;
+      }
+      pendingPdfFile = file;
+      document.getElementById('pdf-file-name').textContent = file.name;
+      document.getElementById('pdf-file-size').textContent = `(${sizeMb.toFixed(2)} MB)`;
+      document.getElementById('pdf-meta-bar').style.display = 'flex';
+      showToast(`Loaded ${file.name} — tap Build Puzzle from PDF!`);
+    }
+
+    async function extractPuzzleFromPDF(mode) {
+      if (!pendingPdfFile) { showToast('Pick a PDF file first'); return; }
+      const p = getActivePuzzle();
+      setBusy(true, `Reading ${pendingPdfFile.name} with Gemini & extracting INI-CET causal puzzle...`);
+      try {
+        const b64 = await blobToBase64(pendingPdfFile);
+        const prompt = `You are an elite INI-CET & NEET PG medical tutor.
+Analyze this uploaded PDF for the subtopic: "${p.subject} :: ${p.topic} :: ${p.subtopic}".
+Extract a crisp, high-yield causal puzzle chain (5 to 12 ordered pieces) covering etiology/mechanism (A → B → C), diagnostic criteria/cutoffs, drug of choice, and 50/50 look-alike exam traps.
+Return STRICT JSON with this exact schema:
+{
+  "summaryNotes": "Concise high-yield bullet summary of this PDF (max 120 words)",
+  "pieces": [
+    {
+      "fact": "Concise high-yield medical causal statement or quantitative cutoff",
+      "origin": "pdf" or "trap",
+      "cue": "4-word BTR margin cue",
+      "hintQ": "Socratic question to test recall without giving away the answer",
+      "patchScript": "First-person 1-sentence script the student can read aloud in their own voice (mandatory for trap pieces, optional for pdf pieces)"
+    }
+  ]
+}`;
+        const res = await callGeminiAPI([
+          { text: prompt },
+          { inlineData: { mimeType: 'application/pdf', data: b64 } }
+        ], true);
+
+        const extracted = (res.pieces || []).map((item, i) => ({
+          id: `pdf_${Date.now()}_${i}`,
+          fact: String(item.fact || '').trim(),
+          origin: item.origin === 'trap' ? 'trap' : 'pdf',
+          cue: String(item.cue || 'Key PDF link').trim(),
+          hintQ: String(item.hintQ || `Recall this PDF concept: ${item.cue}`).trim(),
+          distantLinkTo: null,
+          patchScript: String(item.patchScript || '').trim(),
+          patchRecorded: false
+        })).filter(pc => pc.fact);
+
+        if (!extracted.length) throw new Error('No puzzle pieces extracted from PDF.');
+
+        p.pdfName = pendingPdfFile.name;
+        if (res.summaryNotes) {
+          p.refNotes = mode === 'replace' ? res.summaryNotes : ((p.refNotes ? p.refNotes + '\n\n' : '') + res.summaryNotes);
+        }
+        p.pieces = mode === 'replace' ? extracted : [...p.pieces, ...extracted];
+        p.revisionAudit = null;
+        p.lastScore = null;
+        persistPuzzles();
+        rebuildSocraticQueue(p);
+        renderTaxonomyTree();
+        renderActivePuzzle();
+        switchStudioTab('puzzle');
+        showToast(`Extracted ${extracted.length} INI-CET puzzle pieces from ${pendingPdfFile.name}!`);
+      } catch (err) {
+        showToast(err.message || 'PDF extraction failed');
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function extractPuzzleFromRefNotes() {
+      const p = getActivePuzzle();
+      const notes = document.getElementById('ref-notes-input').value.trim();
+      if (!notes) { showToast('Paste some BTR/reference notes first'); return; }
+      p.refNotes = notes;
+      persistPuzzles();
+
+      setBusy(true, 'Building INI-CET causal puzzle from your notes...');
+      try {
+        const prompt = `Convert these INI-CET notes for "${p.subject} :: ${p.topic} :: ${p.subtopic}" into an ordered causal puzzle (4 to 10 pieces) including 50/50 traps.
+Notes:
+${notes}
+Return STRICT JSON:
+{
+  "pieces": [
+    { "fact": "...", "origin": "pdf" or "trap", "cue": "4-word BTR cue", "hintQ": "Socratic recall question", "patchScript": "First-person read-aloud script if trap or critical pearl" }
+  ]
+}`;
+        const res = await callGeminiAPI([{ text: prompt }], true);
+        const extracted = (res.pieces || []).map((item, i) => ({
+          id: `note_${Date.now()}_${i}`,
+          fact: String(item.fact || '').trim(),
+          origin: item.origin === 'trap' ? 'trap' : 'pdf',
+          cue: String(item.cue || 'Key note link').trim(),
+          hintQ: String(item.hintQ || '').trim(),
+          distantLinkTo: null,
+          patchScript: String(item.patchScript || '').trim(),
+          patchRecorded: false
+        })).filter(pc => pc.fact);
+
+        p.pieces = extracted;
+        persistPuzzles();
+        renderTaxonomyTree();
+        renderActivePuzzle();
+        switchStudioTab('puzzle');
+        showToast(`Built ${extracted.length} puzzle pieces from your notes!`);
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    document.getElementById('ref-notes-input').addEventListener('input', (e) => {
+      const p = getActivePuzzle();
+      if (!p) return;
+      p.refNotes = e.target.value;
+      persistPuzzles();
+    });
+
+    // =========================================================================
+    // 7. CLEAN MEDIARECORDER ENGINE + LIVE VU METER (ROCK-SOLID ON IPAD SAFARI)
+    // =========================================================================
+    let isRecordingStudio = false;
+    let activePatchPieceId = null;
+    let isRecordingHint = false;
+
+    let activeRecorder = null;
+    let activeStream = null;
+    let audioChunks = [];
+    let audioCtx = null;
+    let vuAnimId = null;
+    let recTimerId = null;
+    let recSeconds = 0;
+    let previewUrl = null;
+
+    function getBestAudioMime() {
+      const prefs = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'];
+      if (!window.MediaRecorder) return '';
+      return prefs.find(t => MediaRecorder.isTypeSupported(t)) || '';
+    }
+
+    function stopVuMeter() {
+      if (vuAnimId) { cancelAnimationFrame(vuAnimId); vuAnimId = null; }
+      if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
+      const fill = document.getElementById('vu-fill');
+      if (fill) fill.style.width = '0%';
+    }
+
+    function startVuMeter(stream) {
+      stopVuMeter();
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        audioCtx = new AudioCtx();
+        const src = audioCtx.createMediaStreamSource(stream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        const fill = document.getElementById('vu-fill');
+        const tick = () => {
+          analyser.getByteFrequencyData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) sum += data[i];
+          const pct = Math.min(100, Math.round((sum / data.length) * 1.8));
+          if (fill) fill.style.width = `${pct}%`;
+          vuAnimId = requestAnimationFrame(tick);
+        };
+        tick();
+      } catch (e) {}
+    }
+
+    async function beginAudioCapture(showVu, onFinishedBlob) {
+      const isSecure = window.isSecureContext || location.protocol === 'https:' || location.hostname === 'localhost';
+      if (!isSecure) {
+        showToast('Open via HTTPS (GitHub Pages) so iPad Safari unlocks your microphone.');
+        return false;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Microphone API unavailable here — use "Upload Audio File" instead.');
+        return false;
+      }
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mime = getBestAudioMime();
+        audioChunks = [];
+        activeRecorder = mime ? new MediaRecorder(activeStream, { mimeType: mime }) : new MediaRecorder(activeStream);
+        activeRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+        activeRecorder.onstop = () => {
+          const finalMime = cleanMimeType((activeRecorder && activeRecorder.mimeType) || mime, 'audio/mp4');
+          if (activeStream) { activeStream.getTracks().forEach(t => t.stop()); activeStream = null; }
+          stopVuMeter();
+          const blob = audioChunks.length ? new Blob(audioChunks, { type: finalMime }) : null;
+          activeRecorder = null;
+          onFinishedBlob(blob, finalMime);
+        };
+        activeRecorder.start(500);
+        if (showVu) startVuMeter(activeStream);
+        return true;
+      } catch (err) {
+        showToast(`Mic permission error (${err.name || 'Blocked'}). Check Safari aA → Website Settings → Microphone → Allow.`);
+        return false;
+      }
+    }
+
+    function endAudioCapture() {
+      clearInterval(recTimerId);
+      if (activeRecorder && activeRecorder.state !== 'inactive') {
+        try { activeRecorder.stop(); } catch (e) {}
+      } else {
+        stopVuMeter();
+      }
+    }
+
+    // --- Tab 2: Main Studio Recorder ---
+    async function toggleStudioRecording() {
+      const p = getActivePuzzle();
+      const btn = document.getElementById('main-record-btn');
+
+      if (!isRecordingStudio) {
+        if (activePatchPieceId || isRecordingHint) { showToast('Stop your other recording first'); return; }
+        recSeconds = 0;
+        document.getElementById('studio-timer').textContent = '00:00';
+        document.getElementById('rec-hint-status').textContent = 'Requesting microphone...';
+
+        const capturedMode = studioRecMode;
+        const ok = await beginAudioCapture(true, async (blob, mime) => {
+          if (!blob) { showToast('No audio captured — try again'); return; }
+          stagedAudioBlob = blob;
+          stagedAudioMime = mime;
+
+          // Save immediately into IndexedDB under the mode active when recording started
+          const clipKey = capturedMode === 'primary' ? `${p.id}__primary` : `${p.id}__revision_latest`;
+          await saveBlob(clipKey, blob);
+          if (capturedMode === 'primary') {
+            p.hasPrimaryAudio = true;
+            persistPuzzles();
+            refreshPlaylistClips(p);
+          }
+
+          // Load into preview player
+          const player = document.getElementById('studio-preview-player');
+          if (previewUrl) URL.revokeObjectURL(previewUrl);
+          previewUrl = URL.createObjectURL(blob);
+          player.src = previewUrl;
+          player.style.display = 'block';
+          document.getElementById('btn-ai-transcribe').disabled = false;
+          document.getElementById('rec-hint-status').textContent =
+            `Recorded ${(blob.size / 1024).toFixed(0)} KB (${mime}). Tap "✨ Predict Transcript with AI" below.`;
+          showToast('Voice saved! Tap "Predict Transcript with AI" to transcribe.');
+        });
+
+        if (!ok) {
+          document.getElementById('rec-hint-status').textContent = 'Microphone blocked — check Safari HTTPS/permissions or upload a Voice Memo.';
+          return;
+        }
+
+        isRecordingStudio = true;
+        btn.classList.add('recording');
+        document.getElementById('main-rec-icon').textContent = '⏹';
+        document.getElementById('main-rec-label').textContent = 'Stop Recording';
+        document.getElementById('rec-hint-status').textContent =
+          studioRecMode === 'primary'
+            ? 'Recording Primary Teach-Out... speak freely and uninterrupted!'
+            : 'Recording Uninterrupted Revision... speak everything you recall from memory!';
+
+        recTimerId = setInterval(() => {
+          recSeconds++;
+          const m = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+          const s = String(recSeconds % 60).padStart(2, '0');
+          document.getElementById('studio-timer').textContent = `${m}:${s}`;
+        }, 1000);
+      } else {
+        isRecordingStudio = false;
+        btn.classList.remove('recording');
+        document.getElementById('main-rec-icon').textContent = '🎙️';
+        document.getElementById('main-rec-label').textContent =
+          studioRecMode === 'primary' ? 'Start Primary Recording' : 'Start Uninterrupted Revision';
+        endAudioCapture();
+      }
+    }
+
+    async function handleAudioFileUpload(event) {
+      const file = (event.target.files && event.target.files[0]);
+      if (!file) return;
+      const p = getActivePuzzle();
+      stagedAudioBlob = file;
+      stagedAudioMime = cleanMimeType(file.type, 'audio/mp4');
+      const clipKey = studioRecMode === 'primary' ? `${p.id}__primary` : `${p.id}__revision_latest`;
+      await saveBlob(clipKey, file);
+      if (studioRecMode === 'primary') {
+        p.hasPrimaryAudio = true;
+        persistPuzzles();
+        refreshPlaylistClips(p);
+      }
+      const player = document.getElementById('studio-preview-player');
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(file);
+      player.src = previewUrl;
+      player.style.display = 'block';
+      document.getElementById('btn-ai-transcribe').disabled = false;
+      document.getElementById('rec-hint-status').textContent = `Loaded ${file.name}. Tap "✨ Predict Transcript with AI".`;
+      showToast(`Audio loaded — tap Predict Transcript with AI!`);
+    }
+
+    // =========================================================================
+    // 8. TAB 2 ACTIONS: AI TRANSCRIPTION & HUMAN-IN-THE-LOOP "OK" COMMIT GATE
+    // =========================================================================
+    async function transcribeCurrentRecording() {
+      if (!stagedAudioBlob) { showToast('Record or upload audio first'); return; }
+      const sizeMb = stagedAudioBlob.size / (1024 * 1024);
+      const maxRawMb = appCfg.groqKey ? 24.5 : 14.5;
+      if (sizeMb > maxRawMb) {
+        showToast(`Audio is ${sizeMb.toFixed(1)} MB (exceeds ${maxRawMb} MB API limit). Split into shorter subtopic recordings.`);
+        return;
+      }
+      const p = getActivePuzzle();
+      setBusy(true, 'Transcribing your medical speech with AI...');
+      try {
+        let predictedText = '';
+        if (appCfg.groqKey) {
+          predictedText = await callGroqWhisper(stagedAudioBlob, stagedAudioMime);
+        } else {
+          const b64 = await blobToBase64(stagedAudioBlob);
+          const prompt = `Transcribe this medical postgraduate student's voice recording accurately for the INI-CET topic: "${p.subject} :: ${p.topic} :: ${p.subtopic}".
+Rules:
+1. Calibrate strictly for Indian medical English, pharmacology drug names, anatomical structures, syndromes, genes, and quantitative cutoffs.
+2. Preserve EVERY medical claim the speaker actually made—do NOT silently fix factual errors in the transcript, because the student wants to verify whether what they spoke was right!
+3. Clean up obvious stutters/um/uh filler slightly for readability, and return ONLY the plain transcript text (no markdown headers or commentary).`;
+          predictedText = await callGeminiAPI([
+            { text: prompt },
+            { inlineData: { mimeType: stagedAudioMime, data: b64 } }
+          ], false);
+        }
+
+        document.getElementById('transcript-draft-input').value = predictedText;
+        updateDraftWordCount();
+        showToast('AI transcript predicted! Review/edit it, then press ✓ OK.');
+      } catch (err) {
+        showToast(err.message || 'AI transcription failed');
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function updateDraftWordCount() {
+      const txt = document.getElementById('transcript-draft-input').value.trim();
+      const wc = txt ? txt.split(/\s+/).length : 0;
+      document.getElementById('draft-word-count').textContent = `${wc} words`;
+    }
+
+    function clearDraftTranscript() {
+      document.getElementById('transcript-draft-input').value = '';
+      updateDraftWordCount();
+    }
+
+    async function commitVerifiedTranscript() {
+      const txt = document.getElementById('transcript-draft-input').value.trim();
+      if (!txt) { showToast('Record/predict or type a transcript first'); return; }
+      const p = getActivePuzzle();
+
+      if (studioRecMode === 'primary') {
+        await runPrimaryFactCheckAndPuzzleBuild(p, txt);
+      } else {
+        await runRevisionComparisonAndAudit(p, txt);
+      }
+    }
+
+    async function runPrimaryFactCheckAndPuzzleBuild(p, confirmedSpeech) {
+      setBusy(true, 'Fact-checking your Primary Teach-Out & assembling causal puzzle...');
+      try {
+        const existingPdfFacts = p.pieces
+          .filter(pc => pc.origin === 'pdf')
+          .map(pc => `- ${pc.fact}`)
+          .join('\n');
+
+        const prompt = `You are an INI-CET medical professor and causal-puzzle architect.
+Subtopic: "${p.subject} :: ${p.topic} :: ${p.subtopic}"
+
+Confirmed Student Primary Teach-Out Transcript:
+"""
+${confirmedSpeech}
+"""
+
+Reference Notes / PDF Anchor (if any):
+"""
+${[p.refNotes ? `Summary Notes:\n${p.refNotes}` : '', existingPdfFacts ? `Extracted PDF Facts:\n${existingPdfFacts}` : ''].filter(Boolean).join('\n\n') || 'None provided — use standard Harrison/Robbins/BTR INI-CET gold-standard knowledge.'}
+"""
+
+Tasks:
+1. FACT-CHECK the student's Primary Teach-Out: Is every medical fact they spoke accurate? List any factual errors clearly.
+2. Convert the student's accurate spoken medical points into ordered causal puzzle pieces (origin: "spoken"). If a later point connects back to an earlier non-adjacent point, set "distantLinkIndex" to that 0-based piece index.
+3. Move any off-topic remarks or irrelevant verbal tangents into "tangents".
+4. Identify high-yield INI-CET missing gaps, skipped PDF/reference points, factual corrections, or 50/50 look-alike traps (origin: "bridge" or "trap"). For EVERY bridge/trap piece, write a natural 1-sentence first-person "patchScript" so the student can read it aloud in their own voice!
+
+Return STRICT JSON:
+{
+  "primaryAudit": {
+    "isAccurate": true or false,
+    "summary": "1-2 sentence verdict on whether the student's primary teach-out is medically sound",
+    "corrections": ["Specific factual error + correct fact (empty array if none)"]
+  },
+  "tangents": ["irrelevant lines if any"],
+  "pieces": [
+    {
+      "fact": "Concise causal medical fact",
+      "origin": "spoken" | "bridge" | "trap",
+      "cue": "4-word BTR margin cue",
+      "hintQ": "Socratic question testing this piece",
+      "distantLinkIndex": null or integer index of linked piece,
+      "patchScript": "First-person script to record in student's own voice (required for bridge/trap, empty for spoken)"
+    }
+  ]
+}`;
+        const res = await callGeminiAPI([{ text: prompt }], true);
+        const now = Date.now();
+        const rawPieces = (Array.isArray(res.pieces) ? res.pieces : [])
+          .filter(item => String((item && item.fact) || '').trim().length > 0);
+        const newPieces = rawPieces.map((item, idx) => {
+          const dIdx = item.distantLinkIndex;
+          const validLink = Number.isInteger(dIdx) && dIdx >= 0 && dIdx < rawPieces.length && dIdx !== idx;
+          return {
+            id: `pc_${now}_${idx}`,
+            fact: String(item.fact).trim(),
+            origin: ['spoken', 'bridge', 'trap'].includes(item.origin) ? item.origin : 'spoken',
+            cue: String(item.cue || 'Key causal link').trim(),
+            hintQ: String(item.hintQ || `Recall step #${idx + 1}`).trim(),
+            distantLinkTo: validLink ? `pc_${now}_${dIdx}` : null,
+            patchScript: String(item.patchScript || '').trim(),
+            patchRecorded: false
+          };
+        });
+
+        p.primaryTranscript = confirmedSpeech;
+        p.primaryAudit = res.primaryAudit || { isAccurate: true, summary: 'Primary teach-out processed.', corrections: [] };
+        p.tangents = Array.isArray(res.tangents) ? res.tangents : [];
+        p.pieces = newPieces;
+        p.revisionAudit = null;
+        p.lastScore = null;
+        persistPuzzles();
+
+        rebuildSocraticQueue(p);
+        renderTaxonomyTree();
+        renderActivePuzzle();
+        switchStudioTab('puzzle');
+        showToast(`Built ${newPieces.length}-piece puzzle & fact-checked your Primary Teach-Out!`);
+      } catch (err) {
+        showToast(err.message || 'Primary puzzle build failed');
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function runRevisionComparisonAndAudit(p, confirmedRevision) {
+      if (!p.pieces.length) {
+        showToast('Build a Master Puzzle first (from PDF in Tab 1 or Primary Teach-Out in Tab 2).');
+        return;
+      }
+      setBusy(true, 'Comparing your Revision Recall vs. Primary & Master Puzzle...');
+      try {
+        const masterPiecesJson = JSON.stringify(p.pieces.map(pc => ({
+          pieceId: pc.id,
+          fact: pc.fact,
+          cue: pc.cue
+        })), null, 2);
+
+        const prompt = `You are an INI-CET semantic recall grader and medical fact-checker.
+Subtopic: "${p.subject} :: ${p.topic} :: ${p.subtopic}"
+
+Master Puzzle Pieces (Gold Standard from Student's Primary / PDF):
+${masterPiecesJson}
+
+Student's Confirmed Primary Teach-Out (for context):
+"""
+${p.primaryTranscript || '(Built directly from PDF)'}
+"""
+
+Student's Confirmed Uninterrupted Revision Recall Speech:
+"""
+${confirmedRevision}
+"""
+
+Tasks:
+1. Semantically grade EVERY piece in Master Puzzle:
+   - "matched": student accurately reproduced the concept (valid paraphrasing counts as matched!)
+   - "partial": student mentioned only part of the concept (e.g., named the disease but missed the drug/cutoff/trap)
+   - "missed": student skipped or contradicted the concept
+2. Fact-check the revision speech: flag any factual errors or dangerous confusions the student spoke in "factualErrors".
+3. For every "partial" or "missed" piece, write a sharp Socratic hint question ("socraticHint") that nudges them to recall the missing link WITHOUT spoiling the answer.
+
+Return STRICT JSON:
+{
+  "medicallyAccurate": true or false,
+  "overallFeedback": "2-sentence summary comparing Revision vs Primary & highlighting strongest/weakest areas",
+  "factualErrors": ["List any factual mistakes spoken during revision, or empty array"],
+  "pieceResults": [
+    {
+      "pieceId": "exact pieceId from input",
+      "status": "matched" | "partial" | "missed",
+      "feedback": "Short note on what the student said or omitted",
+      "socraticHint": "Socratic hint question if partial or missed, else empty string"
+    }
+  ]
+}`;
+        const res = await callGeminiAPI([{ text: prompt }], true);
+        const results = Array.isArray(res.pieceResults) ? res.pieceResults : [];
+        p.revisionTranscript = confirmedRevision;
+        p.revisionAudit = {
+          medicallyAccurate: res.medicallyAccurate !== false,
+          overallFeedback: res.overallFeedback || 'Revision compared against Master Puzzle.',
+          factualErrors: Array.isArray(res.factualErrors) ? res.factualErrors : [],
+          pieceResults: results
+        };
+        normalizeAuditAndScore(p);
+        persistPuzzles();
+
+        const matchedCount = p.revisionAudit.pieceResults.filter(r => r.status === 'matched').length;
+        rebuildSocraticQueue(p);
+        renderTaxonomyTree();
+        renderActivePuzzle();
+        switchStudioTab('recall');
+        showToast(`Recall graded: ${p.lastScore}% (${matchedCount}/${p.pieces.length} nailed)!`);
+      } catch (err) {
+        showToast(err.message || 'Revision grading failed');
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    // =========================================================================
+    // 9. TAB 3 ACTIONS: OWN-VOICE PATCH RECORDING & MASTER PLAYLIST PLAYBACK
+    // =========================================================================
+    async function togglePatchRecording(pieceId) {
+      const p = getActivePuzzle();
+      const piece = p.pieces.find(pc => pc.id === pieceId);
+      if (!piece) return;
+
+      if (!activePatchPieceId) {
+        if (isRecordingStudio || isRecordingHint) { showToast('Stop your other recording first'); return; }
+        const ok = await beginAudioCapture(false, async (blob) => {
+          if (blob) {
+            await saveBlob(`${p.id}__patch__${piece.id}`, blob);
+            piece.patchRecorded = true;
+            persistPuzzles();
+            renderTaxonomyTree();
+            renderActivePuzzle();
+            showToast('Saved patch in your own voice & added to Master Playlist!');
+          }
+        });
+        if (!ok) return;
+        activePatchPieceId = pieceId;
+        renderPuzzleTab(p);
+        showToast('Recording your voice patch — read the italic script aloud, then tap Stop.');
+      } else {
+        activePatchPieceId = null;
+        endAudioCapture();
+        renderPuzzleTab(p);
+      }
+    }
+
+    let activeAudioUrl = null;
+    let playlistQueue = [];
+    let playlistPos = 0;
+
+    function setPlayerSrc(player, blob) {
+      if (activeAudioUrl) { URL.revokeObjectURL(activeAudioUrl); activeAudioUrl = null; }
+      activeAudioUrl = URL.createObjectURL(blob);
+      player.src = activeAudioUrl;
+    }
+
+    async function refreshPlaylistClips(p) {
+      const clips = [];
+      const primBlob = await loadBlob(`${p.id}__primary`);
+      if (primBlob) clips.push({ key: `${p.id}__primary`, label: '1. Primary Teach-Out (Your Voice)' });
+      p.pieces.forEach((pc, idx) => {
+        if (pc.patchRecorded) {
+          clips.push({ key: `${p.id}__patch__${pc.id}`, label: `Patch #${idx + 1}: ${pc.cue}` });
+        }
+      });
+
+      const el = document.getElementById('playlist-clips');
+      if (!clips.length) {
+        el.innerHTML = `<div style="font-size:11.5px;color:var(--text-muted);">No voice recordings saved yet. Record Primary in Tab 2 or record any Patch Card below.</div>`;
+        return;
+      }
+      el.innerHTML = clips.map(c => `
+        <div class="clip-row">
+          <span style="font-weight:700;color:#f1f5f9;">${escapeHTML(c.label)}</span>
+          <button type="button" class="btn" style="min-height:26px;padding:0 9px;font-size:10.5px;" onclick="playClipKey('${c.key}')">▶ Play</button>
+        </div>`).join('');
+    }
+
+    async function playClipKey(clipKey) {
+      const blob = await loadBlob(clipKey);
+      if (!blob) { showToast('Audio clip not recorded yet'); return; }
+      const player = document.getElementById('master-audio-player');
+      player.style.display = 'block';
+      setPlayerSrc(player, blob);
+      player.onended = null;
+      player.play();
+    }
+
+    async function playMasterPlaylist() {
+      const p = getActivePuzzle();
+      const keys = [];
+      if (await loadBlob(`${p.id}__primary`)) keys.push(`${p.id}__primary`);
+      for (const pc of p.pieces) {
+        if (pc.patchRecorded && await loadBlob(`${p.id}__patch__${pc.id}`)) {
+          keys.push(`${p.id}__patch__${pc.id}`);
+        }
+      }
+      if (!keys.length) { showToast('Record Primary Teach-Out or a Voice Patch first'); return; }
+      playlistQueue = keys;
+      playlistPos = 0;
+      playNextPlaylistClip();
+    }
+
+    async function playNextPlaylistClip() {
+      if (playlistPos >= playlistQueue.length) {
+        showToast('Finished playing complete 100% Own-Voice Master Audio.');
+        return;
+      }
+      const blob = await loadBlob(playlistQueue[playlistPos]);
+      if (!blob) { playlistPos++; playNextPlaylistClip(); return; }
+      const player = document.getElementById('master-audio-player');
+      player.style.display = 'block';
+      setPlayerSrc(player, blob);
+      player.onended = () => { playlistPos++; playNextPlaylistClip(); };
+      player.play();
+    }
+
+    function deletePuzzlePiece(pieceId) {
+      const p = getActivePuzzle();
+      p.pieces = p.pieces.filter(pc => pc.id !== pieceId);
+      p.pieces.forEach(pc => { if (pc.distantLinkTo === pieceId) pc.distantLinkTo = null; });
+      if (p.revisionAudit) normalizeAuditAndScore(p);
+      persistPuzzles();
+      rebuildSocraticQueue(p);
+      renderTaxonomyTree();
+      renderActivePuzzle();
+      showToast('Removed puzzle piece & recalculated recall state.');
+    }
+
+    // =========================================================================
+    // 10. TAB 4 ACTIONS: SOCRATIC MISSING-LINK VOICE & TEXT CHECK
+    // =========================================================================
+    async function toggleHintRecording() {
+      const btn = document.getElementById('hint-rec-btn');
+      if (!isRecordingHint) {
+        if (isRecordingStudio || activePatchPieceId) { showToast('Stop other recording first'); return; }
+        const ok = await beginAudioCapture(false, async (blob, mime) => {
+          if (!blob) return;
+          setBusy(true, 'Transcribing your missing-link answer...');
+          try {
+            let txt = '';
+            if (appCfg.groqKey) {
+              txt = await callGroqWhisper(blob, mime);
+            } else {
+              const b64 = await blobToBase64(blob);
+              txt = await callGeminiAPI([
+                { text: 'Transcribe this short medical answer accurately. Return ONLY the plain spoken words.' },
+                { inlineData: { mimeType: mime, data: b64 } }
+              ], false);
+            }
+            document.getElementById('hint-text-input').value = txt;
+            showToast('Transcribed! Review or tap ✓ Check Answer.');
+          } catch (err) {
+            showToast(err.message);
+          } finally {
+            setBusy(false);
+          }
+        });
+        if (!ok) return;
+        isRecordingHint = true;
+        btn.textContent = '⏹ Stop & Transcribe';
+        btn.className = 'btn btn-rose';
+      } else {
+        isRecordingHint = false;
+        btn.textContent = '🎙️ Record Missing Piece';
+        btn.className = 'btn btn-cyan';
+        endAudioCapture();
+      }
+    }
+
+    async function verifyHintAnswer() {
+      if (!socraticQueue.length || socraticIdx >= socraticQueue.length) return;
+      const ans = document.getElementById('hint-text-input').value.trim();
+      if (!ans) { showToast('Record or type your answer first'); return; }
+      const p = getActivePuzzle();
+      const cur = socraticQueue[socraticIdx];
+
+      setBusy(true, 'Checking your missing-link recall...');
+      try {
+        const res = await callGeminiAPI([{
+          text: `Target Medical Fact: "${cur.fact}"
+Student's Answer: "${ans}"
+Did the student capture the core medical concept accurately (paraphrasing allowed)?
+Return STRICT JSON: { "correct": true or false, "feedback": "1 short sentence" }`
+        }], true);
+
+        if (res.correct) {
+          markPieceUnlocked(p, cur.id, `Unlocked via Socratic recall: ${ans}`);
+          document.getElementById('hint-text-input').value = '';
+          showToast(`✓ Unlocked! ${res.feedback || ''}`);
+        } else {
+          socraticHintLevel = 2;
+          renderRecallTab(p);
+          showToast(`Not quite yet: ${res.feedback || 'Check the 4-word BTR cue and retry.'}`);
+        }
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function escalateHintLevel() {
+      socraticHintLevel = 2;
+      renderRecallTab(getActivePuzzle());
+    }
+
+    function revealCurrentMissingPiece() {
+      if (!socraticQueue.length || socraticIdx >= socraticQueue.length) return;
+      const p = getActivePuzzle();
+      const cur = socraticQueue[socraticIdx];
+      markPieceUnlocked(p, cur.id, 'Revealed during Socratic review.');
+      document.getElementById('hint-text-input').value = '';
+      showToast('Revealed & advanced to next missing link.');
+    }
+
+    function markPieceUnlocked(p, pieceId, note) {
+      if (p.revisionAudit && Array.isArray(p.revisionAudit.pieceResults)) {
+        const entry = p.revisionAudit.pieceResults.find(r => r.pieceId === pieceId);
+        if (entry) { entry.status = 'matched'; entry.feedback = note; }
+        else p.revisionAudit.pieceResults.push({ pieceId, status: 'matched', feedback: note });
+        normalizeAuditAndScore(p);
+        persistPuzzles();
+      }
+      socraticIdx++;
+      socraticHintLevel = 1;
+      renderTaxonomyTree();
+      renderActivePuzzle();
+    }
+
+    // =========================================================================
+    // 11. SETTINGS, MODALS, ANKI TSV EXPORT & BACKUP / RESTORE
+    // =========================================================================
+    function openSettingsModal() {
+      document.getElementById('set-gemini-key').value = appCfg.geminiKey || '';
+      document.getElementById('set-gemini-model').value = appCfg.geminiModel || 'gemini-2.5-flash';
+      document.getElementById('set-custom-model').value = appCfg.customModel || '';
+      document.getElementById('set-groq-key').value = appCfg.groqKey || '';
+      document.getElementById('modal-backdrop').classList.add('open');
+      document.getElementById('settings-modal').classList.add('open');
+    }
+
+    function saveSettings() {
+      appCfg = {
+        geminiKey: document.getElementById('set-gemini-key').value.trim(),
+        geminiModel: document.getElementById('set-gemini-model').value,
+        customModel: document.getElementById('set-custom-model').value.trim(),
+        groqKey: document.getElementById('set-groq-key').value.trim()
+      };
+      try { localStorage.setItem(LS_CFG_KEY, JSON.stringify(appCfg)); } catch (e) {}
+      updateApiPill();
+      closeModals();
+      showToast('Settings saved locally on this device!');
+    }
+
+    function openNewTopicForSubject(subjName) {
+      openNewTopicModal();
+      if (subjName) document.getElementById('nt-subject').value = subjName;
+    }
+
+    function openNewTopicModal() {
+      const sel = document.getElementById('nt-subject');
+      sel.innerHTML = ALL_19_SUBJECTS.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
+      const cur = getActivePuzzle();
+      if (cur) sel.value = cur.subject;
+      document.getElementById('nt-topic').value = '';
+      document.getElementById('nt-subtopic').value = '';
+      document.getElementById('modal-backdrop').classList.add('open');
+      document.getElementById('new-topic-modal').classList.add('open');
+    }
+
+    function createSubtopic(e) {
+      e.preventDefault();
+      const subject = document.getElementById('nt-subject').value;
+      const topic = document.getElementById('nt-topic').value.trim();
+      const subtopic = document.getElementById('nt-subtopic').value.trim();
+      if (!topic || !subtopic) return;
+
+      const newPuz = {
+        id: `puz_${Date.now()}`,
+        block: getSubjectBlock(subject),
+        subject, topic, subtopic,
+        pdfName: '',
+        refNotes: '',
+        primaryTranscript: '',
+        primaryAudit: null,
+        revisionTranscript: '',
+        revisionAudit: null,
+        tangents: [],
+        hasPrimaryAudio: false,
+        lastScore: null,
+        pieces: []
+      };
+      puzzles.unshift(newPuz);
+      persistPuzzles();
+      closeModals();
+      selectPuzzle(newPuz.id);
+      showToast(`Created INI_CET::${subject}::${topic}::${subtopic}`);
+    }
+
+    function openAddCustomGapModal() {
+      document.getElementById('cg-fact').value = '';
+      document.getElementById('cg-script').value = '';
+      document.getElementById('cg-cue').value = '';
+      document.getElementById('modal-backdrop').classList.add('open');
+      document.getElementById('custom-gap-modal').classList.add('open');
+    }
+
+    function submitCustomGapPiece(e) {
+      e.preventDefault();
+      const p = getActivePuzzle();
+      const origin = document.getElementById('cg-origin').value;
+      const fact = document.getElementById('cg-fact').value.trim();
+      const patchScript = document.getElementById('cg-script').value.trim();
+      const cue = document.getElementById('cg-cue').value.trim();
+      p.pieces.push({
+        id: `cust_${Date.now()}`,
+        fact, origin, cue,
+        hintQ: `Recall this ${origin === 'trap' ? '50/50 trap' : 'causal link'}: ${cue}?`,
+        distantLinkTo: null,
+        patchScript,
+        patchRecorded: false
+      });
+      if (p.revisionAudit) normalizeAuditAndScore(p);
+      persistPuzzles();
+      closeModals();
+      rebuildSocraticQueue(p);
+      renderTaxonomyTree();
+      renderActivePuzzle();
+      showToast('Added puzzle piece!');
+    }
+
+    function closeModals() {
+      document.getElementById('modal-backdrop').classList.remove('open');
+      ['settings-modal', 'new-topic-modal', 'custom-gap-modal'].forEach(id => {
+        document.getElementById(id).classList.remove('open');
+      });
+    }
+
+    function exportAnkiTSV() {
+      const p = getActivePuzzle();
+      if (!p || !p.pieces.length) { showToast('Build a puzzle first before exporting Anki cards'); return; }
+      const deckTag = `INI_CET::${p.subject}::${p.topic}::${p.subtopic}`.replace(/\s+/g, '_');
+      const cleanTsv = (s) => String(s || '').replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+      const lines = p.pieces.map(pc => `${cleanTsv(pc.hintQ)}\t${cleanTsv(pc.fact)} [BTR Cue: ${cleanTsv(pc.cue)}]\t${cleanTsv(deckTag)}`);
+      const tsv = lines.join('\n');
+      const ta = document.createElement('textarea');
+      ta.value = tsv;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(`Copied ${lines.length} Anki TSV cards for ${deckTag}!`); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(puzzles, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'inicet_19_subjects_voice_studio_backup.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported 19-subject JSON backup!');
+    }
+
+    function importBackupJSON(event) {
+      const file = (event.target.files && event.target.files[0]);
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed) || !parsed.length) throw new Error('Invalid backup array');
+          puzzles = parsed;
+          persistPuzzles();
+          selectPuzzle(puzzles[0].id);
+          showToast(`Restored ${puzzles.length} subtopics from JSON backup!`);
+        } catch (e) {
+          showToast('Invalid JSON backup file.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function escapeHTML(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('visible');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('visible'), 3600);
+    }
+
+    // =========================================================================
+    // 12. BOOTSTRAP
+    // =========================================================================
+    function initStudioApp() {
+      updateApiPill();
+      switchExamBlock('MED');
+      selectPuzzle(selectedPuzzleId);
+      setStudioRecMode('primary');
+      openAppDB().then(() => {
+        const p = getActivePuzzle();
+        if (p) refreshPlaylistClips(p);
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initStudioApp);
+    } else {
+      initStudioApp();
+    }
+  </script>
+</body>
+</html>
