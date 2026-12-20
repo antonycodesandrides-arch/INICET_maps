@@ -644,7 +644,16 @@
   </div>
 
   <div id="new-topic-modal" class="modal">
-	    <div id="edit-subtopic-modal" class="modal">
+	  
+    <div class="card-head"><h3>+ Add Topic / Subtopic</h3><button type="button" class="btn" onclick="closeModals()">✕</button></div>
+    <form onsubmit="createSubtopic(event)" style="display:flex;flex-direction:column;gap:9px;">
+      <select id="nt-subject" class="form-control"></select>
+      <input id="nt-topic" class="form-control" type="text" required placeholder="Topic (e.g., Cerebrovascular Disease)" />
+      <input id="nt-subtopic" class="form-control" type="text" required placeholder="Subtopic (e.g., Brainstem Stroke)" />
+      <div style="display:flex;justify-content:flex-end;gap:8px;"><button type="button" class="btn" onclick="closeModals()">Cancel</button><button type="submit" class="btn btn-cyan">Create</button></div>
+    </form>
+  </div>
+	  <div id="edit-subtopic-modal" class="modal">
     <div class="card-head"><h3>✎ Edit / Move / Merge Subtopic</h3><button type="button" class="btn" onclick="closeModals()">✕</button></div>
     <form onsubmit="saveSubtopicEdit(event)" style="display:flex;flex-direction:column;gap:9px;">
       <input id="es-id" type="hidden" />
@@ -703,16 +712,7 @@
       </div>
     </form>
   </div>
-    <div class="card-head"><h3>+ Add Topic / Subtopic</h3><button type="button" class="btn" onclick="closeModals()">✕</button></div>
-    <form onsubmit="createSubtopic(event)" style="display:flex;flex-direction:column;gap:9px;">
-      <select id="nt-subject" class="form-control"></select>
-      <input id="nt-topic" class="form-control" type="text" required placeholder="Topic (e.g., Cerebrovascular Disease)" />
-      <input id="nt-subtopic" class="form-control" type="text" required placeholder="Subtopic (e.g., Brainstem Stroke)" />
-      <div style="display:flex;justify-content:flex-end;gap:8px;"><button type="button" class="btn" onclick="closeModals()">Cancel</button><button type="submit" class="btn btn-cyan">Create</button></div>
-    </form>
-  </div>
-
-  <div id="custom-gap-modal" class="modal">
+ <div id="custom-gap-modal" class="modal">
     <div class="card-head"><h3>+ Add Custom Puzzle Piece</h3><button type="button" class="btn" onclick="closeModals()">✕</button></div>
     <form onsubmit="submitCustomGapPiece(event)" style="display:flex;flex-direction:column;gap:9px;">
       <select id="cg-origin" class="form-control">
