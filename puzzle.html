@@ -136,14 +136,19 @@
     .studio-tab:hover { background: var(--bg-hover); color: #fff; }
     .studio-tab.active { background: linear-gradient(135deg, #0891b2, #2563eb); border-color: #38bdf8; color: #fff; }
 
-    .tab-pane { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior-y: contain; padding: 16px 18px 56px; display: none; flex-direction: column; gap: 14px; }
+      .tab-pane { flex: 1 1 0%; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior-y: contain; padding: 16px 18px 88px; display: none; flex-direction: column; gap: 14px; }
     .tab-pane.active { display: flex; }
+    .tab-pane > * { flex-shrink: 0; }
 
-    .collapsible-panel { border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: rgba(15, 23, 42, 0.92); overflow: hidden; }
-    .collapsible-head { padding: 12px 15px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(30, 41, 59, 0.65); cursor: pointer; }
-    .collapsible-body { padding: 14px 15px; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--border-subtle); }
+    .collapsible-panel { flex: 0 0 auto; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: rgba(15, 23, 42, 0.92); overflow: visible; touch-action: pan-y; }
+    .collapsible-head { min-height: 44px; padding: 12px 15px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(30, 41, 59, 0.65); border-radius: 15px 15px 0 0; cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+    .collapsible-panel.collapsed .collapsible-head { border-radius: 15px; }
+    .collapsible-body { padding: 14px 15px; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--border-subtle); touch-action: pan-y; }
     .collapsible-panel.collapsed .collapsible-body { display: none; }
-
+    .topic-row-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
+    .mini-icon-btn { min-width: 26px; min-height: 26px; padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 800; background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border-subtle); color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .mini-icon-btn:hover { border-color: #22d3ee; color: #fff; }
+    .mini-icon-btn.danger:hover { border-color: #fb7185; color: #fda4af; }
     .tree-node-box { border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 11px; background: rgba(9, 14, 26, 0.78); display: flex; flex-direction: column; gap: 6px; }
     .chip-grid { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip-btn { padding: 5px 9px; border-radius: 8px; font-size: 11px; font-weight: 700; background: var(--bg-elevated); border: 1px solid var(--border-subtle); color: var(--text-secondary); }
@@ -321,7 +326,9 @@
           <span id="metric-rev-count" class="pill-mini pill-empty">Rev #0</span>
           <span id="metric-recall" class="pill-mini pill-empty">Untested</span>
           <span id="metric-bucket" class="pill-mini pill-patch">session::1_morning</span>
-          <button type="button" id="btn-pin-lmr" class="btn" style="min-height:24px;padding:0 8px;font-size:10px;" onclick="togglePinCurrentLMR()">📌 LMR</button>
+                    <button type="button" id="btn-pin-lmr" class="btn" style="min-height:34px;padding:0 9px;font-size:10.5px;" onclick="togglePinCurrentLMR()">📌 LMR</button>
+          <button type="button" id="btn-edit-active-subtopic" class="btn btn-soft-cyan" style="min-height:34px;padding:0 9px;font-size:10.5px;" onclick="openEditSubtopicModal()">✎ Edit</button>
+			
         </div>
       </div>
 
