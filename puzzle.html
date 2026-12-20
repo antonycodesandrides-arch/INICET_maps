@@ -149,6 +149,10 @@
     .mini-icon-btn { min-width: 26px; min-height: 26px; padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 800; background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border-subtle); color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .mini-icon-btn:hover { border-color: #22d3ee; color: #fff; }
     .mini-icon-btn.danger:hover { border-color: #fb7185; color: #fda4af; }
+    .subtopic-item.nested-child { margin-left: 16px; border-left: 2px solid rgba(6, 182, 212, 0.55); background: rgba(15, 23, 42, 0.72); }
+    .subtopic-item.cross-linked { border-style: dashed; border-color: rgba(129, 140, 248, 0.55); }
+    .nested-arrow { color: #67e8f9; font-weight: 900; margin-right: 4px; }
+    .pill-link { background: var(--c-indigo-bg); border: 1px solid var(--c-indigo-border); color: #c7d2fe; }
     .tree-node-box { border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 11px; background: rgba(9, 14, 26, 0.78); display: flex; flex-direction: column; gap: 6px; }
     .chip-grid { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip-btn { padding: 5px 9px; border-radius: 8px; font-size: 11px; font-weight: 700; background: var(--bg-elevated); border: 1px solid var(--border-subtle); color: var(--text-secondary); }
@@ -669,6 +673,14 @@
       <div>
         <label style="font-size:11px;font-weight:800;">Subtopic Name</label>
         <input id="es-subtopic" class="form-control" style="margin-top:4px;" type="text" required placeholder="Subtopic name" />
+      </div>
+		      <div>
+        <label style="font-size:11px;font-weight:800;">↳ Nest Under Parent Subtopic (optional — keeps own score &amp; audio)</label>
+        <select id="es-parent-id" class="form-control" style="margin-top:4px;"></select>
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:800;">🔗 Secondary Subjects / Topics (comma-separated, e.g., Pharmacology::Alpha Blockers)</label>
+        <input id="es-secondary-topics" class="form-control" style="margin-top:4px;" type="text" placeholder="Optional cross-tags (zero duplication)" />
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;">
         <button type="button" class="btn btn-soft-rose" onclick="deleteSubtopicFromModal()">🗑 Delete Subtopic</button>
