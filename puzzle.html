@@ -644,6 +644,65 @@
   </div>
 
   <div id="new-topic-modal" class="modal">
+	    <div id="edit-subtopic-modal" class="modal">
+    <div class="card-head"><h3>✎ Edit / Move / Merge Subtopic</h3><button type="button" class="btn" onclick="closeModals()">✕</button></div>
+    <form onsubmit="saveSubtopicEdit(event)" style="display:flex;flex-direction:column;gap:9px;">
+      <input id="es-id" type="hidden" />
+      <div>
+        <label style="font-size:11px;font-weight:800;">Subject</label>
+        <select id="es-subject" class="form-control" style="margin-top:4px;" onchange="refreshEditSubtopicTopicList()"></select>
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:800;">Broader Topic (type new or pick existing to move under it)</label>
+        <input id="es-topic" class="form-control" style="margin-top:4px;" list="es-topic-list" type="text" required placeholder="Broader Topic name" />
+        <datalist id="es-topic-list"></datalist>
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:800;">Subtopic Name</label>
+        <input id="es-subtopic" class="form-control" style="margin-top:4px;" type="text" required placeholder="Subtopic name" />
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;">
+        <button type="button" class="btn btn-soft-rose" onclick="deleteSubtopicFromModal()">🗑 Delete Subtopic</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn" onclick="closeModals()">Cancel</button>
+          <button type="submit" class="btn btn-emerald">Save Changes</button>
+        </div>
+      </div>
+    </form>
+    <div style="border-top:1px solid var(--border-subtle);padding-top:10px;display:flex;flex-direction:column;gap:7px;">
+      <div style="font-size:11.5px;font-weight:800;color:#67e8f9;">🔀 Merge This Subtopic Into Another Subtopic</div>
+      <div style="font-size:11px;color:var(--text-muted);">Combines puzzle pieces (deduplicated), notes, transcripts, max stars &amp; best recall into the chosen target.</div>
+      <select id="es-merge-target" class="form-control"></select>
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" class="btn btn-amber" onclick="mergeSubtopicFromModal()">🔀 Merge &amp; Remove Old</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="edit-topic-modal" class="modal">
+    <div class="card-head"><h3>📂 Edit / Merge / Delete Topic</h3><button type="button" class="btn" onclick="closeModals()">✕</button></div>
+    <div id="et-summary" style="font-size:11.5px;color:#fde68a;font-weight:700;"></div>
+    <form onsubmit="saveOrMergeTopic(event)" style="display:flex;flex-direction:column;gap:9px;">
+      <input id="et-orig-subject" type="hidden" />
+      <input id="et-orig-topic" type="hidden" />
+      <div>
+        <label style="font-size:11px;font-weight:800;">Target Subject</label>
+        <select id="et-target-subject" class="form-control" style="margin-top:4px;" onchange="refreshEditTopicList()"></select>
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:800;">Rename or Pick Broader Topic to Merge Into</label>
+        <input id="et-target-topic" class="form-control" style="margin-top:4px;" list="et-topic-list" type="text" required placeholder="New or existing broader topic" />
+        <datalist id="et-topic-list"></datalist>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;">
+        <button type="button" class="btn btn-soft-rose" onclick="deleteTopicFromModal()">🗑 Delete Entire Topic</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn" onclick="closeModals()">Cancel</button>
+          <button type="submit" class="btn btn-emerald">Apply Rename / Merge</button>
+        </div>
+      </div>
+    </form>
+  </div>
     <div class="card-head"><h3>+ Add Topic / Subtopic</h3><button type="button" class="btn" onclick="closeModals()">✕</button></div>
     <form onsubmit="createSubtopic(event)" style="display:flex;flex-direction:column;gap:9px;">
       <select id="nt-subject" class="form-control"></select>
@@ -1316,12 +1375,12 @@
         const collapsed = !q && collapsedSubjects.has(subj), byTopic = new Map();
         items.forEach(p => { if (!byTopic.has(p.topic)) byTopic.set(p.topic, []); byTopic.get(p.topic).push(p); });
         let body = '';
-        byTopic.forEach((arr, topic) => {
-          body += `<div class="topic-label">📂 ${escapeHTML(topic)}</div>`;
+                byTopic.forEach((arr, topic) => {
+          body += `<div class="topic-row-head"><div class="topic-label">📂 ${escapeHTML(topic)}</div><button type="button" class="mini-icon-btn" title="Edit / Merge / Delete Topic" onclick="event.stopPropagation(); openEditTopicModal('${escapeJsAttr(subj)}','${escapeJsAttr(topic)}')">✎</button></div>`;
           arr.forEach(p => {
             const m = ensureRevisionMeta(p), st = p.stars > 0 ? `<span class="star-inline">${'★'.repeat(p.stars)}</span>` : '';
             const badge = p.lastScore !== null ? `<span class="pill-mini ${p.lastScore<70?'pill-rose':(p.lastScore>=80?'pill-done':'pill-amber')}">${p.lastScore}% · R${m.revision_count}</span>` : `<span class="pill-mini pill-empty">${p.pieces.length}p</span>`;
-            body += `<div class="subtopic-item ${p.id===selectedPuzzleId?'active':''} ${p.stars>=2?'star-high':''}" onclick="selectPuzzle('${escapeJsAttr(p.id)}')"><span class="subtopic-title">${st}${escapeHTML(p.subtopic)}</span>${badge}</div>`;
+            body += `<div class="subtopic-item ${p.id===selectedPuzzleId?'active':''} ${p.stars>=2?'star-high':''}" onclick="selectPuzzle('${escapeJsAttr(p.id)}')"><span class="subtopic-title">${st}${escapeHTML(p.subtopic)}</span><div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">${badge}<button type="button" class="mini-icon-btn" title="Edit / Merge / Delete Subtopic" onclick="event.stopPropagation(); openEditSubtopicModal('${escapeJsAttr(p.id)}')">✎</button></div></div>`;
           });
         });
         html += `<div class="subj-card ${collapsed?'collapsed':''}"><div class="subj-head" onclick="toggleSubjectCard('${escapeJsAttr(subj)}')"><span class="subj-name">${collapsed?'▸':'▾'} ${escapeHTML(subj)}</span><div style="display:flex;gap:6px;align-items:center;"><span class="subj-meta">${items.length}</span><button type="button" class="btn" style="min-height:24px;padding:0 7px;font-size:10px;" onclick="event.stopPropagation(); openNewTopicForSubject('${escapeJsAttr(subj)}')">+ Add</button></div></div><div class="subj-body">${body || '<div style="font-size:10.5px;color:var(--text-muted);">No subtopics</div>'}</div></div>`;
@@ -1838,13 +1897,189 @@ Return STRICT JSON:
       const item = { id:`puz_${Date.now()}`, block:getSubjectBlock(subject), subject, topic, subtopic, stars:0, completedAt:null, pdfName:'', refNotes:'', primaryTranscript:'', primaryDurationSec:0, primaryAudit:null, revisionTranscript:'', revisionAudit:null, tangents:[], hasPrimaryAudio:false, lastScore:null, revisionMeta:{ revision_count:0, last_recall_pct:null, best_recall_pct:null, miss_streak:0, red_zone_locked:false, circadian_bucket:personaMeta.currentBucket, pinned_lmr:false }, pieces:[] };
       puzzles.unshift(item); persistPuzzles(); closeModals(); updateHeaderPills(); selectPuzzle(item.id);
     }
+	      function getTopicsForSubject(subject) {
+      return [...new Set(puzzles.filter(p => p.subject === subject).map(p => String(p.topic || '').trim()).filter(Boolean))].sort();
+    }
+    function refreshEditSubtopicTopicList() {
+      const subj = document.getElementById('es-subject').value;
+      document.getElementById('es-topic-list').innerHTML = getTopicsForSubject(subj).map(t => `<option value="${escapeHTML(t)}"></option>`).join('');
+    }
+    function openEditSubtopicModal(puzzleId) {
+      if (isRecordingStudio) return showToast('Stop recording first.');
+      const p = puzzles.find(x => x.id === (puzzleId || selectedPuzzleId)) || getActivePuzzle();
+      if (!p) return;
+      document.getElementById('es-id').value = p.id;
+      document.getElementById('es-subject').innerHTML = ALL_19_SUBJECTS.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
+      document.getElementById('es-subject').value = p.subject;
+      refreshEditSubtopicTopicList();
+      document.getElementById('es-topic').value = p.topic || '';
+      document.getElementById('es-subtopic').value = p.subtopic || '';
+      const others = puzzles.filter(x => x.id !== p.id);
+      const tgtSel = document.getElementById('es-merge-target');
+      tgtSel.innerHTML = others.length
+        ? others.map(x => `<option value="${escapeHTML(x.id)}">${escapeHTML(x.subject)} · ${escapeHTML(x.topic)} → ${escapeHTML(x.subtopic)} (${(x.pieces||[]).length}p)</option>`).join('')
+        : '<option value="">No other subtopics to merge into</option>';
+      document.getElementById('modal-backdrop').classList.add('open');
+      document.getElementById('edit-subtopic-modal').classList.add('open');
+    }
+    function saveSubtopicEdit(e) {
+      e.preventDefault();
+      const id = document.getElementById('es-id').value;
+      const p = puzzles.find(x => x.id === id);
+      if (!p) return;
+      const subj = document.getElementById('es-subject').value;
+      const topic = document.getElementById('es-topic').value.trim();
+      const subtopic = document.getElementById('es-subtopic').value.trim();
+      if (!topic || !subtopic) return showToast('Topic and Subtopic cannot be empty.');
+      p.subject = subj;
+      p.block = getSubjectBlock(subj);
+      p.topic = topic;
+      p.subtopic = subtopic;
+      persistPuzzles(); closeModals(); updateHeaderPills(); selectPuzzle(p.id);
+      if (activeStudioTab === 'revision') renderRevisionTab();
+      showToast(`Updated: ${topic} → ${subtopic}`);
+    }
+    function mergeSubtopicIntoTarget(srcId, tgtId) {
+      if (!srcId || !tgtId || srcId === tgtId) return null;
+      const src = puzzles.find(x => x.id === srcId), tgt = puzzles.find(x => x.id === tgtId);
+      if (!src || !tgt) return null;
+      const sm = ensureRevisionMeta(src), tm = ensureRevisionMeta(tgt);
+      const seenFacts = new Set((tgt.pieces || []).map(pc => String(pc.fact || '').trim().toLowerCase()));
+      let addedCount = 0;
+      (src.pieces || []).forEach(pc => {
+        const key = String(pc.fact || '').trim().toLowerCase();
+        if (key && !seenFacts.has(key)) {
+          seenFacts.add(key);
+          tgt.pieces.push({ ...pc, id: `mrg_${Date.now()}_${addedCount++}` });
+        }
+      });
+      const joinText = (a, b) => { const x = String(a||'').trim(), y = String(b||'').trim(); if (!y || x.includes(y)) return x; return x ? `${x}\n\n${y}` : y; };
+      tgt.refNotes = joinText(tgt.refNotes, src.refNotes);
+      tgt.primaryTranscript = joinText(tgt.primaryTranscript, src.primaryTranscript);
+      tgt.revisionTranscript = joinText(tgt.revisionTranscript, src.revisionTranscript);
+      tgt.stars = Math.max(tgt.stars || 0, src.stars || 0);
+      tgt.primaryDurationSec = Math.max(tgt.primaryDurationSec || 0, src.primaryDurationSec || 0);
+      tgt.completedAt = pickLatestIso(tgt.completedAt, src.completedAt);
+      const bestVals = [tm.best_recall_pct, sm.best_recall_pct].filter(v => typeof v === 'number');
+      tm.revision_count = Math.max(tm.revision_count || 0, sm.revision_count || 0);
+      tm.best_recall_pct = bestVals.length ? Math.max(...bestVals) : null;
+      tm.pinned_lmr = !!(tm.pinned_lmr || sm.pinned_lmr);
+      if (tgt.revisionAudit) normalizeAuditAndScore(tgt);
+      puzzles = puzzles.filter(x => x.id !== srcId);
+      selectedLmrIds.delete(srcId);
+      return { target: tgt, addedCount };
+    }
+    function mergeSubtopicFromModal() {
+      const srcId = document.getElementById('es-id').value;
+      const tgtId = document.getElementById('es-merge-target').value;
+      if (!tgtId) return showToast('Pick a target subtopic first.');
+      const res = mergeSubtopicIntoTarget(srcId, tgtId);
+      if (!res) return showToast('Could not merge subtopics.');
+      persistPuzzles(); closeModals(); updateHeaderPills(); selectPuzzle(res.target.id);
+      if (activeStudioTab === 'revision') renderRevisionTab();
+      showToast(`Merged into "${res.target.subtopic}" (+${res.addedCount} unique pieces).`);
+    }
+    function deleteSubtopicById(id) {
+      if (puzzles.length <= 1) return { ok: false, reason: 'Keep at least 1 subtopic in the studio.' };
+      const idx = puzzles.findIndex(x => x.id === id);
+      if (idx < 0) return { ok: false, reason: 'Subtopic not found.' };
+      const removed = puzzles[idx];
+      puzzles.splice(idx, 1);
+      selectedLmrIds.delete(id);
+      if (selectedPuzzleId === id) {
+        const sameSubj = puzzles.find(x => x.subject === removed.subject);
+        selectedPuzzleId = (sameSubj || puzzles[0]).id;
+      }
+      return { ok: true, removed };
+    }
+    function deleteSubtopicFromModal() {
+      const id = document.getElementById('es-id').value;
+      const p = puzzles.find(x => x.id === id);
+      if (!p) return;
+      if (!confirm(`Delete subtopic "${p.subtopic}" (${(p.pieces||[]).length} pieces)?`)) return;
+      const res = deleteSubtopicById(id);
+      if (!res.ok) return showToast(res.reason);
+      persistPuzzles(); closeModals(); updateHeaderPills(); selectPuzzle(selectedPuzzleId);
+      if (activeStudioTab === 'revision') renderRevisionTab();
+      showToast(`Deleted "${res.removed.subtopic}".`);
+    }
+    function refreshEditTopicList() {
+      const subj = document.getElementById('et-target-subject').value;
+      document.getElementById('et-topic-list').innerHTML = getTopicsForSubject(subj).map(t => `<option value="${escapeHTML(t)}"></option>`).join('');
+    }
+    function openEditTopicModal(subject, topic) {
+      if (isRecordingStudio) return showToast('Stop recording first.');
+      const matching = puzzles.filter(p => p.subject === subject && p.topic === topic);
+      const totalPieces = matching.reduce((s, p) => s + (p.pieces || []).length, 0);
+      document.getElementById('et-orig-subject').value = subject;
+      document.getElementById('et-orig-topic').value = topic;
+      document.getElementById('et-summary').textContent = `📂 ${subject} → ${topic} (${matching.length} subtopic${matching.length===1?'':'s'}, ${totalPieces} puzzle pieces)`;
+      document.getElementById('et-target-subject').innerHTML = ALL_19_SUBJECTS.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
+      document.getElementById('et-target-subject').value = subject;
+      refreshEditTopicList();
+      document.getElementById('et-target-topic').value = topic;
+      document.getElementById('modal-backdrop').classList.add('open');
+      document.getElementById('edit-topic-modal').classList.add('open');
+    }
+    function renameOrMergeTopicGroup(origSubject, origTopic, targetSubject, targetTopic) {
+      const cleanTopic = String(targetTopic || '').trim();
+      if (!cleanTopic) return 0;
+      let moved = 0;
+      puzzles.forEach(p => {
+        if (p.subject === origSubject && p.topic === origTopic) {
+          p.subject = targetSubject;
+          p.block = getSubjectBlock(targetSubject);
+          p.topic = cleanTopic;
+          moved++;
+        }
+      });
+      return moved;
+    }
+    function saveOrMergeTopic(e) {
+      e.preventDefault();
+      const origSubj = document.getElementById('et-orig-subject').value;
+      const origTopic = document.getElementById('et-orig-topic').value;
+      const tgtSubj = document.getElementById('et-target-subject').value;
+      const tgtTopic = document.getElementById('et-target-topic').value.trim();
+      if (!tgtTopic) return showToast('Target topic name cannot be empty.');
+      const moved = renameOrMergeTopicGroup(origSubj, origTopic, tgtSubj, tgtTopic);
+      persistPuzzles(); closeModals(); updateHeaderPills(); selectPuzzle(selectedPuzzleId);
+      if (activeStudioTab === 'revision') renderRevisionTab();
+      showToast(`Moved ${moved} subtopic${moved===1?'':'s'} under "${tgtTopic}".`);
+    }
+    function deleteTopicGroup(subject, topic) {
+      const toDelete = puzzles.filter(p => p.subject === subject && p.topic === topic);
+      const remaining = puzzles.filter(p => !(p.subject === subject && p.topic === topic));
+      if (!toDelete.length) return { ok: false, reason: 'Topic not found.' };
+      if (!remaining.length) return { ok: false, reason: 'Cannot delete the only remaining topic in the studio.' };
+      const delIds = new Set(toDelete.map(p => p.id));
+      puzzles = remaining;
+      delIds.forEach(id => selectedLmrIds.delete(id));
+      if (delIds.has(selectedPuzzleId)) {
+        const sameSubj = puzzles.find(p => p.subject === subject);
+        selectedPuzzleId = (sameSubj || puzzles[0]).id;
+      }
+      return { ok: true, count: toDelete.length };
+    }
+    function deleteTopicFromModal() {
+      const subj = document.getElementById('et-orig-subject').value;
+      const topic = document.getElementById('et-orig-topic').value;
+      const matching = puzzles.filter(p => p.subject === subj && p.topic === topic);
+      const pieces = matching.reduce((s, p) => s + (p.pieces || []).length, 0);
+      if (!confirm(`Delete entire topic "${topic}" (${matching.length} subtopics, ${pieces} pieces)?`)) return;
+      const res = deleteTopicGroup(subj, topic);
+      if (!res.ok) return showToast(res.reason);
+      persistPuzzles(); closeModals(); updateHeaderPills(); selectPuzzle(selectedPuzzleId);
+      if (activeStudioTab === 'revision') renderRevisionTab();
+      showToast(`Deleted topic "${topic}" (${res.count} subtopics).`);
+    }
     function openAddCustomGapModal() { document.getElementById('modal-backdrop').classList.add('open'); document.getElementById('custom-gap-modal').classList.add('open'); }
     function submitCustomGapPiece(e) {
       e.preventDefault(); const p = getActivePuzzle();
       p.pieces.push({ id:`cust_${Date.now()}`, fact:document.getElementById('cg-fact').value.trim(), origin:document.getElementById('cg-origin').value, cue:document.getElementById('cg-cue').value.trim(), hintQ:document.getElementById('cg-cue').value.trim(), patchScript:document.getElementById('cg-script').value.trim(), patchRecorded:false });
       if (p.revisionAudit) normalizeAuditAndScore(p); persistPuzzles(); closeModals(); rebuildSocraticQueue(p); updateHeaderPills(); renderTaxonomyTree(); renderActivePuzzle();
     }
-    function closeModals() { document.getElementById('modal-backdrop').classList.remove('open'); ['startup-mode-modal','settings-modal','new-topic-modal','custom-gap-modal','usage-modal'].forEach(id => document.getElementById(id).classList.remove('open')); }
+        function closeModals() { document.getElementById('modal-backdrop').classList.remove('open'); ['startup-mode-modal','settings-modal','new-topic-modal','edit-subtopic-modal','edit-topic-modal','custom-gap-modal','usage-modal'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('open'); }); }
 
     function copyTextToClipboard(text, msg) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); showToast(msg); } catch {} document.body.removeChild(ta); }
     function exportAnkiTSV() {
