@@ -1166,8 +1166,7 @@
       });
       return [...new Set([primary, ...sec])].join(' ');
     }
-
-    let dailyUsage = (() => { const t = getTodayKey(); try { const p = JSON.parse(localStorage.getItem(LS_USAGE_KEY) || '{}'); if (p.date === t) return p; } catch {} return { date:t, requests:0, totalTokens:0 }; })();
+let dailyUsage = (() => { const t = getTodayKey(); try { const p = JSON.parse(localStorage.getItem(LS_USAGE_KEY) || '{}'); if (p.date === t) return p; } catch {} return { date:t, requests:0, totalTokens:0 }; })();
     function updateUsagePill() {
       const today = getTodayKey();
       if (dailyUsage.date !== today) { dailyUsage = { date:today, requests:0, totalTokens:0 }; try { localStorage.setItem(LS_USAGE_KEY, JSON.stringify(dailyUsage)); } catch {} }
