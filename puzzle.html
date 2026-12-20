@@ -1114,13 +1114,58 @@
       savePersonaMeta(); updateHeaderPills(); renderRevisionTab();
     }
     function setCircadianWindow(bucket) { personaMeta.currentBucket = bucket || 'session::1_morning'; savePersonaMeta(); renderActivePuzzle(); }
-    function ensureRevisionMeta(p) {
+        function ensureRevisionMeta(p) {
       if (!p.revisionMeta) p.revisionMeta = { revision_count:0, last_recall_pct:null, best_recall_pct:null, miss_streak:0, red_zone_locked:false, circadian_bucket:'session::1_morning', pinned_lmr:false };
       if (!p.block || !EXAM_BLOCKS[p.block]) p.block = getSubjectBlock(p.subject);
       if (typeof p.primaryDurationSec !== 'number') p.primaryDurationSec = 0;
       if (typeof p.stars !== 'number') p.stars = 0;
       if (!('completedAt' in p)) p.completedAt = null;
+      if (!('parentId' in p) || !p.parentId) p.parentId = null;
+      if (!Array.isArray(p.secondaryTopics)) p.secondaryTopics = [];
       return p.revisionMeta;
+    }
+    function parseSecondaryTopics(raw) {
+      const seen = new Set(), out = [];
+      String(raw || '').split(',').forEach(part => {
+        const clean = part.replace(/\s+/g, ' ').trim();
+        const key = clean.toLowerCase();
+        if (clean && !seen.has(key)) { seen.add(key); out.push(clean); }
+      });
+      return out;
+    }
+    function wouldCreateCycle(childId, newParentId) {
+      if (!newParentId) return false;
+      if (childId === newParentId) return true;
+      const byId = new Map(puzzles.map(x => [x.id, x]));
+      let cur = byId.get(newParentId);
+      const visited = new Set([childId]);
+      while (cur) {
+        if (visited.has(cur.id)) return true;
+        visited.add(cur.id);
+        cur = cur.parentId ? byId.get(cur.parentId) : null;
+      }
+      return false;
+    }
+    function getSubtopicChainPath(p) {
+      const byId = new Map(puzzles.map(x => [x.id, x]));
+      const names = [p.subtopic];
+      const visited = new Set([p.id]);
+      let cur = p.parentId ? byId.get(p.parentId) : null;
+      while (cur && !visited.has(cur.id)) {
+        visited.add(cur.id);
+        names.unshift(cur.subtopic);
+        cur = cur.parentId ? byId.get(cur.parentId) : null;
+      }
+      return `INI_CET::${p.subject}::${p.topic}::${names.join('::')}`;
+    }
+    function buildAnkiTagsForPuzzle(p) {
+      const primary = cleanTsv(getSubtopicChainPath(p)).replace(/\s+/g, '_');
+      const sec = (p.secondaryTopics || []).map(t => {
+        const norm = cleanTsv(t).replace(/\s+/g, '_');
+        return norm.startsWith('INI_CET::') ? norm : `INI_CET::${norm}`;
+      });
+      return [...new Set([primary, ...sec])].join(' ');
+    }
     }
 
     let dailyUsage = (() => { const t = getTodayKey(); try { const p = JSON.parse(localStorage.getItem(LS_USAGE_KEY) || '{}'); if (p.date === t) return p; } catch {} return { date:t, requests:0, totalTokens:0 }; })();
@@ -1382,17 +1427,43 @@
       const q = document.getElementById('tree-search').value.trim().toLowerCase(), subjs = q ? ALL_19_SUBJECTS : EXAM_BLOCKS[activeBlock].subjects, vis = filterByHighYield(puzzles);
       let html = '';
       subjs.forEach(subj => {
-        const items = vis.filter(p => p.subject === subj && (!q || p.subject.toLowerCase().includes(q) || p.topic.toLowerCase().includes(q) || p.subtopic.toLowerCase().includes(q)));
+                const matchesQ = p => !q || p.subject.toLowerCase().includes(q) || p.topic.toLowerCase().includes(q) || p.subtopic.toLowerCase().includes(q) || (p.secondaryTopics || []).some(t => t.toLowerCase().includes(q));
+        const primaryItems = vis.filter(p => p.subject === subj && matchesQ(p));
+        const linkedItems = vis.filter(p => p.subject !== subj && matchesQ(p) && (p.secondaryTopics || []).some(t => t.split('::')[0].trim().toLowerCase() === subj.toLowerCase()));
+        const items = [...primaryItems, ...linkedItems];
         if ((q || hyFilter.onlyStarred) && !items.length && (!q || !subj.toLowerCase().includes(q))) return;
         const collapsed = !q && collapsedSubjects.has(subj), byTopic = new Map();
-        items.forEach(p => { if (!byTopic.has(p.topic)) byTopic.set(p.topic, []); byTopic.get(p.topic).push(p); });
+        primaryItems.forEach(p => { if (!byTopic.has(p.topic)) byTopic.set(p.topic, []); byTopic.get(p.topic).push({ p, linked: false }); });
+        linkedItems.forEach(p => {
+          const hit = (p.secondaryTopics || []).find(t => t.split('::')[0].trim().toLowerCase() === subj.toLowerCase()) || '';
+          const tName = (hit.includes('::') ? hit.split('::').slice(1).join(' · ') : p.topic).trim() || p.topic;
+          if (!byTopic.has(tName)) byTopic.set(tName, []);
+          byTopic.get(tName).push({ p, linked: true });
+        });
         let body = '';
-                byTopic.forEach((arr, topic) => {
-          body += `<div class="topic-row-head"><div class="topic-label">📂 ${escapeHTML(topic)}</div><button type="button" class="mini-icon-btn" title="Edit / Merge / Delete Topic" onclick="event.stopPropagation(); openEditTopicModal('${escapeJsAttr(subj)}','${escapeJsAttr(topic)}')">✎</button></div>`;
-          arr.forEach(p => {
+        byTopic.forEach((entries, topic) => {
+          const hasPrimary = entries.some(e => !e.linked);
+          body += `<div class="topic-row-head"><div class="topic-label">📂 ${escapeHTML(topic)}</div>${hasPrimary ? `<button type="button" class="mini-icon-btn" title="Edit / Merge / Delete Topic" onclick="event.stopPropagation(); openEditTopicModal('${escapeJsAttr(subj)}','${escapeJsAttr(topic)}')">✎</button>` : ''}</div>`;
+          const entryIds = new Set(entries.filter(e => !e.linked).map(e => e.p.id));
+          const ordered = [];
+          const pushed = new Set();
+          const pushTree = (entry, depth) => {
+            if (pushed.has(entry.p.id)) return;
+            pushed.add(entry.p.id);
+            ordered.push({ ...entry, depth });
+            if (!entry.linked) {
+              entries.filter(ch => !ch.linked && ch.p.parentId === entry.p.id).forEach(ch => pushTree(ch, depth + 1));
+            }
+          };
+          entries.filter(e => e.linked || !e.p.parentId || !entryIds.has(e.p.parentId)).forEach(e => pushTree(e, 0));
+          entries.forEach(e => pushTree(e, 0));
+          ordered.forEach(({ p, linked, depth }) => {
             const m = ensureRevisionMeta(p), st = p.stars > 0 ? `<span class="star-inline">${'★'.repeat(p.stars)}</span>` : '';
-            const badge = p.lastScore !== null ? `<span class="pill-mini ${p.lastScore<70?'pill-rose':(p.lastScore>=80?'pill-done':'pill-amber')}">${p.lastScore}% · R${m.revision_count}</span>` : `<span class="pill-mini pill-empty">${p.pieces.length}p</span>`;
-            body += `<div class="subtopic-item ${p.id===selectedPuzzleId?'active':''} ${p.stars>=2?'star-high':''}" onclick="selectPuzzle('${escapeJsAttr(p.id)}')"><span class="subtopic-title">${st}${escapeHTML(p.subtopic)}</span><div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">${badge}<button type="button" class="mini-icon-btn" title="Edit / Merge / Delete Subtopic" onclick="event.stopPropagation(); openEditSubtopicModal('${escapeJsAttr(p.id)}')">✎</button></div></div>`;
+            const badge = linked
+              ? `<span class="pill-mini pill-link" title="Linked from ${escapeHTML(p.subject)}">🔗 ${escapeHTML(p.subject)}</span>`
+              : (p.lastScore !== null ? `<span class="pill-mini ${p.lastScore<70?'pill-rose':(p.lastScore>=80?'pill-done':'pill-amber')}">${p.lastScore}% · R${m.revision_count}</span>` : `<span class="pill-mini pill-empty">${p.pieces.length}p</span>`);
+            const arrow = depth > 0 ? '<span class="nested-arrow">↳</span>' : '';
+            body += `<div class="subtopic-item ${p.id===selectedPuzzleId?'active':''} ${p.stars>=2?'star-high':''} ${depth>0?'nested-child':''} ${linked?'cross-linked':''}" onclick="selectPuzzle('${escapeJsAttr(p.id)}')"><span class="subtopic-title">${arrow}${st}${escapeHTML(p.subtopic)}</span><div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">${badge}<button type="button" class="mini-icon-btn" title="Edit / Merge / Delete Subtopic" onclick="event.stopPropagation(); openEditSubtopicModal('${escapeJsAttr(p.id)}')">✎</button></div></div>`;
           });
         });
         html += `<div class="subj-card ${collapsed?'collapsed':''}"><div class="subj-head" onclick="toggleSubjectCard('${escapeJsAttr(subj)}')"><span class="subj-name">${collapsed?'▸':'▾'} ${escapeHTML(subj)}</span><div style="display:flex;gap:6px;align-items:center;"><span class="subj-meta">${items.length}</span><button type="button" class="btn" style="min-height:24px;padding:0 7px;font-size:10px;" onclick="event.stopPropagation(); openNewTopicForSubject('${escapeJsAttr(subj)}')">+ Add</button></div></div><div class="subj-body">${body || '<div style="font-size:10.5px;color:var(--text-muted);">No subtopics</div>'}</div></div>`;
@@ -1412,7 +1483,7 @@
 
     function renderActivePuzzle() {
       const p = getActivePuzzle(); if (!p) return; const m = ensureRevisionMeta(p);
-      document.getElementById('anki-deck-path').textContent = `INI_CET::${p.subject}::${p.topic}::${p.subtopic}`;
+            document.getElementById('anki-deck-path').textContent = getSubtopicChainPath(p) + ((p.secondaryTopics||[]).length ? `  [+${p.secondaryTopics.length} link${p.secondaryTopics.length===1?'':'s'}]` : '');
       document.getElementById('banner-star-rater').innerHTML = [1, 2, 3].map(n => `<button type="button" class="star-btn ${p.stars>=n?'lit':''}" onclick="setActiveSubtopicStars(${n})">★</button>`).join('');
       const durBadge = document.getElementById('metric-primary-dur');
       durBadge.textContent = p.primaryDurationSec > 0 ? `⏱️ ${formatDurationMMSS(p.primaryDurationSec)}` : '⏱️ --';
@@ -1924,8 +1995,13 @@ Return STRICT JSON:
       document.getElementById('es-subject').innerHTML = ALL_19_SUBJECTS.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
       document.getElementById('es-subject').value = p.subject;
       refreshEditSubtopicTopicList();
-      document.getElementById('es-topic').value = p.topic || '';
+            document.getElementById('es-topic').value = p.topic || '';
       document.getElementById('es-subtopic').value = p.subtopic || '';
+      const parentSel = document.getElementById('es-parent-id');
+      const validParents = puzzles.filter(x => x.id !== p.id && !wouldCreateCycle(p.id, x.id));
+      parentSel.innerHTML = '<option value="">— Top-level (no parent) —</option>' + validParents.map(x => `<option value="${escapeHTML(x.id)}">${escapeHTML(x.subject)} · ${escapeHTML(x.topic)} → ${escapeHTML(x.subtopic)}</option>`).join('');
+      parentSel.value = p.parentId || '';
+      document.getElementById('es-secondary-topics').value = (p.secondaryTopics || []).join(', ');
       const others = puzzles.filter(x => x.id !== p.id);
       const tgtSel = document.getElementById('es-merge-target');
       tgtSel.innerHTML = others.length
@@ -1943,10 +2019,14 @@ Return STRICT JSON:
       const topic = document.getElementById('es-topic').value.trim();
       const subtopic = document.getElementById('es-subtopic').value.trim();
       if (!topic || !subtopic) return showToast('Topic and Subtopic cannot be empty.');
+         const newParentId = document.getElementById('es-parent-id').value || null;
+      if (wouldCreateCycle(p.id, newParentId)) return showToast('Invalid parent: would create a circular loop.');
       p.subject = subj;
       p.block = getSubjectBlock(subj);
       p.topic = topic;
       p.subtopic = subtopic;
+      p.parentId = newParentId;
+      p.secondaryTopics = parseSecondaryTopics(document.getElementById('es-secondary-topics').value);
       persistPuzzles(); closeModals(); updateHeaderPills(); selectPuzzle(p.id);
       if (activeStudioTab === 'revision') renderRevisionTab();
       showToast(`Updated: ${topic} → ${subtopic}`);
@@ -1971,7 +2051,9 @@ Return STRICT JSON:
       tgt.revisionTranscript = joinText(tgt.revisionTranscript, src.revisionTranscript);
       tgt.stars = Math.max(tgt.stars || 0, src.stars || 0);
       tgt.primaryDurationSec = Math.max(tgt.primaryDurationSec || 0, src.primaryDurationSec || 0);
-      tgt.completedAt = pickLatestIso(tgt.completedAt, src.completedAt);
+            tgt.completedAt = pickLatestIso(tgt.completedAt, src.completedAt);
+      tgt.secondaryTopics = parseSecondaryTopics([...(tgt.secondaryTopics || []), ...(src.secondaryTopics || [])].join(', '));
+      puzzles.forEach(ch => { if (ch.parentId === srcId) ch.parentId = tgtId; });
       const bestVals = [tm.best_recall_pct, sm.best_recall_pct].filter(v => typeof v === 'number');
       tm.revision_count = Math.max(tm.revision_count || 0, sm.revision_count || 0);
       tm.best_recall_pct = bestVals.length ? Math.max(...bestVals) : null;
@@ -1996,7 +2078,8 @@ Return STRICT JSON:
       const idx = puzzles.findIndex(x => x.id === id);
       if (idx < 0) return { ok: false, reason: 'Subtopic not found.' };
       const removed = puzzles[idx];
-      puzzles.splice(idx, 1);
+            puzzles.splice(idx, 1);
+      puzzles.forEach(ch => { if (ch.parentId === id) ch.parentId = removed.parentId || null; });
       selectedLmrIds.delete(id);
       if (selectedPuzzleId === id) {
         const sameSubj = puzzles.find(x => x.subject === removed.subject);
@@ -2096,7 +2179,7 @@ Return STRICT JSON:
     function copyTextToClipboard(text, msg) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); showToast(msg); } catch {} document.body.removeChild(ta); }
     function exportAnkiTSV() {
       const p = getActivePuzzle(); if (!p?.pieces.length) return showToast('Build a puzzle first.');
-      const tag = cleanTsv(`INI_CET::${p.subject}::${p.topic}::${p.subtopic}`).replace(/\s+/g,'_');
+            const tag = buildAnkiTagsForPuzzle(p);
       copyTextToClipboard(p.pieces.map(pc => `${cleanTsv(pc.hintQ)}\t${cleanTsv(pc.fact)} [${cleanTsv(pc.cue)}]\t${tag}`).join('\n'), `Copied ${p.pieces.length} Anki TSV rows!`);
     }
          function exportBackupJSON() {
