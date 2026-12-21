@@ -3087,41 +3087,43 @@ Return STRICT JSON: {"kind":"cutoff_flip"|"drug_swap"|"laterality_flip"|"trap_bl
       renderConductorBar();
     }
 
-    function computeConductorSplit() {
+        function computeConductorSplit() {
       const tot = conductorLog.recallMs + conductorLog.patchMs + conductorLog.simMs;
-      if (tot <= 0) return { recallPct: 40, patchPct: 35, simPct: 25, inBand: true, totalMin: 0 };
+      if (tot < 60000) {
+        return { recallPct: 40, patchPct: 35, simPct: 25, inBand: true, totalMin: 0, coldStart: true };
+      }
       const recallPct = Math.round((conductorLog.recallMs / tot) * 100);
       const patchPct = Math.round((conductorLog.patchMs / tot) * 100);
       const simPct = Math.max(0, 100 - recallPct - patchPct);
-      const inBand = Math.abs(recallPct - 40) <= 3 && Math.abs(patchPct - 35) <= 3 && Math.abs(simPct - 25) <= 3;
-      return { recallPct, patchPct, simPct, inBand, totalMin: Math.round(tot / 60000) };
-    }
-
-    function renderConductorBar() {
-      const sp = computeConductorSplit();
-      const sR = document.getElementById('eod-seg-recall'), sP = document.getElementById('eod-seg-patch'), sS = document.getElementById('eod-seg-sim');
-      if (sR) sR.style.width = `${sp.recallPct}%`;
-      if (sP) sP.style.width = `${sp.patchPct}%`;
-      if (sS) sS.style.width = `${sp.simPct}%`;
-      const lbl = document.getElementById('eod-bar-label');
-      if (lbl) lbl.textContent = `${sp.recallPct}% Recall · ${sp.patchPct}% Patch · ${sp.simPct}% Sim (${sp.totalMin}m)`;
-      const band = document.getElementById('eod-band-status');
-      if (band) { band.textContent = sp.inBand ? '✓ Inside ±3% Band' : '⚡ Rebalancing'; band.style.color = sp.inBand ? '#6ee7b7' : '#fde68a'; }
-      const pill = document.getElementById('conductor-active-pill');
-      if (pill) pill.textContent = `Lane: ${conductorLog.activeLane.toUpperCase()}`;
+      const inBand =
+        Math.abs(recallPct - 40) <= 3 &&
+        Math.abs(patchPct - 35) <= 3 &&
+        Math.abs(simPct - 25) <= 3;
+      return { recallPct, patchPct, simPct, inBand, totalMin: Math.round(tot / 60000), coldStart: false };
     }
 
     function startNextConductorBlock() {
       flushConductorClock();
       const sp = computeConductorSplit();
-      const hasPatchWork = puzzles.some(p => (p.qbankBridge?.missCount || 0) > 0 || (p.lastScore !== null && p.lastScore < 70));
-      const deficits = [
-        { lane: 'recall', def: 40 - sp.recallPct },
-        { lane: 'patch', def: hasPatchWork ? (35 - sp.patchPct) : -99 },
-        { lane: 'sim', def: 25 - sp.simPct }
-      ].sort((a, b) => b.def - a.def);
+      const tot = conductorLog.recallMs + conductorLog.patchMs + conductorLog.simMs;
+      const hasPatchWork = puzzles.some(
+        p => (p.qbankBridge?.missCount || 0) > 0 || (p.lastScore !== null && p.lastScore < 70)
+      );
 
-      const nextLane = deficits[0].lane;
+      let nextLane = 'recall';
+      if (tot < 60000) {
+        // Cold-start: always seed Recall first, never SIM
+        nextLane = conductorLog.activeLane === 'recall' && hasPatchWork ? 'patch' : 'recall';
+      } else {
+        const candidates = [
+          { lane: 'recall', def: (40 - sp.recallPct) / 40 },
+          { lane: 'patch',  def: hasPatchWork ? (35 - sp.patchPct) / 35 : -999 },
+          // Only allow SIM after at least 10m of Recall+Patch so SIM can't hijack early blocks
+          { lane: 'sim',    def: (conductorLog.recallMs + conductorLog.patchMs) >= 600000 ? (25 - sp.simPct) / 25 : -500 }
+        ].sort((a, b) => b.def - a.def);
+        nextLane = candidates[0].lane;
+      }
+
       conductorLog.activeLane = nextLane;
       activeSubtopicStartAt = Date.now();
       dismissStallNudge();
@@ -3136,12 +3138,19 @@ Return STRICT JSON: {"kind":"cutoff_flip"|"drug_swap"|"laterality_flip"|"trap_bl
       });
       if (sorted[0] && sorted[0].id !== selectedPuzzleId) selectPuzzle(sorted[0].id);
 
-      if (nextLane === 'patch') switchStudioTab('puzzle');
-      else if (nextLane === 'sim') switchStudioTab('revision');
-      else switchStudioTab('transcript');
+      // Avoid re-entering switchStudioTab's lane override loop by setting tab directly
+      activeStudioTab = nextLane === 'patch' ? 'puzzle' : (nextLane === 'sim' ? 'revision' : 'transcript');
+      ['pdf','transcript','puzzle','recall','revision'].forEach(t => {
+        document.getElementById(`stab-${t}`)?.classList.toggle('active', t === activeStudioTab);
+        document.getElementById(`pane-${t}`)?.classList.toggle('active', t === activeStudioTab);
+      });
+      const dh = document.getElementById('drawer-edge-handle');
+      if (dh) dh.style.display = activeStudioTab === 'recall' ? 'block' : 'none';
+      if (activeStudioTab !== 'recall') togglePuzzleDrawer(false);
+      if (activeStudioTab === 'revision') renderRevisionTab();
 
       renderConductorBar();
-      showToast(`Conductor routed to ${nextLane.toUpperCase()} block (${!hasPatchWork && nextLane === 'recall' ? 'Cold-Start Seeding' : '40/35/25 Balance'}).`);
+      showToast(`Conductor routed to ${nextLane.toUpperCase()} block (40/35/25 target).`);
     }
 
     function checkStallNudge() {
