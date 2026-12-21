@@ -2650,8 +2650,6 @@ Return STRICT JSON:
          });
          saveModeTimeLog();
        }
-          if (Array.isArray(parsed?.gtLedger) && parsed.gtLedger.length) { gtLedger = parsed.gtLedger; saveGtLedger(); }
-          if (parsed?.conductorLog && parsed.conductorLog.date === getTodayKey()) { conductorLog = { ...conductorLog, ...parsed.conductorLog }; saveConductorLog(); }
           persistPuzzles(); updateHeaderPills(); selectPuzzle(map.has(prevId) ? prevId : puzzles[0].id); renderRevisionTab();
           showToast(`Merged ${list.length} subtopics safely!`);
         } catch { showToast('Invalid JSON backup.'); }
