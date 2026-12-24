@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>INI-CET V16.4 QA Harness v1.1</title><style>
+:root{color-scheme:dark}body{font:16px system-ui;background:#0b1220;color:#e8eef8;margin:0;padding:18px}main{max-width:1100px;margin:auto}.card{background:#151f32;border:1px solid #34435c;border-radius:12px;padding:16px;margin:12px 0}button,input{font:inherit;padding:10px;border-radius:8px}button{background:#087eaa;color:white;border:0;margin-left:8px}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px;border-bottom:1px solid #34435c;vertical-align:top}.ok{color:#71e0a2}.bad{color:#ff9b9b}.warn{color:#ffd36b}small,.muted{color:#aab8cc}ul{margin:6px 0 6px 18px;padding:0}
+</style></head><body><main><h1>INI-CET V16.4 — QA Harness v1.1</h1><p>Independent structural and provenance checker. It does not read or modify your app's localStorage or execute merge/rollback code.</p>
+<div class="card"><input id="files" type="file" accept="application/json,.json" multiple><button id="run">Run detailed checks</button><p id="summary" class="muted">Choose JSON fixtures from the fixtures folder.</p></div>
+<div class="card"><h2>Source-level report</h2><table><thead><tr><th>File</th><th>Envelope</th><th>IDs</th><th>Pages</th><th>Image provenance</th><th>Overall</th></tr></thead><tbody id="out"></tbody></table></div>
+<div class="card"><h2>Image provenance detail</h2><div id="imageDetails">No report yet.</div></div>
+<div class="card"><h2>Test boundary</h2><p>This tests selected JSON files only. It does not call V16.4 application functions; PASS is fixture validation, not application certification.</p></div></main>
+<script>
+const $=id=>document.getElementById(id), A=(d,k)=>Array.isArray(d[k])?d[k]:[];
+function inspect(d){
+ const issues=[],imIssues=[],warnings=[];
+ if(!d||typeof d!=="object"||Array.isArray(d))return{envelope:false,ids:false,pages:false,image:false,issues:["Top-level JSON object required"],imIssues:[],warnings:[]};
+ const required=["knowledgeUnits","facts","classifications","traps","bridges","images","puzzles","relationships","sourceOccurrences","imageOccurrences","conflicts"];
+ if(!d.source||typeof d.source!=="object")issues.push("source object missing");
+ if(!Array.isArray(d.pageLedger))issues.push("pageLedger must be an array");
+ for(const k of required)if(!Array.isArray(d[k]))issues.push(k+" must be an array");
+ const kinds=["knowledgeUnits","facts","classifications","traps","bridges","images","puzzles"], records=kinds.flatMap(k=>A(d,k)), ids=new Set(), dup=[];
+ for(const x of records){if(!x.id)issues.push("record missing id");else if(ids.has(String(x.id)))dup.push(String(x.id));else ids.add(String(x.id))}
+ dup.forEach(x=>issues.push("duplicate record ID: "+x));
+ const ledger=A(d,"pageLedger"), pages=new Set(ledger.map(p=>String(p.pageId||"")).filter(Boolean)), n=Number(d.source?.pageCount||0), nums=ledger.map(p=>Number(p.pdfPageNumber??p.pageNumber??p.page??0));
+ const pageOk=n>0&&ledger.length===n&&new Set(nums).size===n&&nums.every(x=>Number.isInteger(x)&&x>=1&&x<=n)&&ledger.every(p=>/^page_[1-9][0-9]*$/.test(String(p.pageId||""))&&["PROCESSED_COMPLETE","NO_MEDICALLY_RELEVANT_CONTENT"].includes(p.status||p.processingStatus));
+ for(const k of [...kinds,"relationships"])for(const x of A(d,k))for(const p of [...(Array.isArray(x.sourcePageIds)?x.sourcePageIds:[]),...(x.sourcePageId?[x.sourcePageId]:[])])if(!pages.has(String(p)))issues.push(k+" "+(x.id||"(no id)")+" references unknown page "+p);
+ const entityIds=new Set(records.map(x=>String(x.id))), imageIds=new Set(A(d,"images").map(x=>String(x.id)).filter(Boolean)), sourceId=String(d.source?.sourceId||"");
+ for(const r of A(d,"relationships"))for(const id of [r.fromId,r.toId].filter(Boolean))if(!entityIds.has(String(id)))issues.push("relationship "+(r.id||"(no id)")+" references unknown entity "+id);
+ for(const o of A(d,"sourceOccurrences")){
+  if(!o.id)issues.push("sourceOccurrence missing id");
+  if(!o.sourceId||o.sourceId!==sourceId)issues.push("sourceOccurrence "+(o.id||"(no id)")+" missing/mismatched sourceId");
+  if(!o.entityId||!entityIds.has(String(o.entityId)))issues.push("sourceOccurrence "+(o.id||"(no id)")+" unknown entityId "+(o.entityId||"(missing)"));
+  if(!o.pageId||!pages.has(String(o.pageId)))issues.push("sourceOccurrence "+(o.id||"(no id)")+" unknown pageId "+(o.pageId||"(missing)"));
+ }
+ const occurrenceIds=new Set(), linked=new Set();
+ for(const o of A(d,"imageOccurrences")){
+  const label="imageOccurrence "+(o.id||"(no id)");
+  if(!o.id)imIssues.push(label+" missing occurrence id");else if(occurrenceIds.has(String(o.id)))imIssues.push("duplicate imageOccurrence id "+o.id);else occurrenceIds.add(String(o.id));
+  if(!o.sourceId||o.sourceId!==sourceId)imIssues.push(label+" missing/mismatched sourceId");
+  if(!o.entityId||!entityIds.has(String(o.entityId)))imIssues.push(label+" unknown entityId "+(o.entityId||"(missing)"));
+  if(!o.imageId||!imageIds.has(String(o.imageId)))imIssues.push(label+" unknown imageId "+(o.imageId||"(missing)"));else linked.add(String(o.imageId));
+  if(!o.pageId||!pages.has(String(o.pageId)))imIssues.push(label+" unknown pageId "+(o.pageId||"(missing)"));
+ }
+ for(const im of A(d,"images"))if(im.id&&!linked.has(String(im.id)))warnings.push("image "+im.id+" has no imageOccurrence; confirm whether an occurrence is required");
+ return{envelope:issues.length===0,ids:records.every(x=>x.id)&&dup.length===0,pages:pageOk,image:imIssues.length===0,issues,imIssues,warnings};
+}
+function mark(ok,a,b){return `<span class="${ok?'ok':'bad'}">${ok?a:b}</span>`}
+$("run").onclick=async()=>{const files=[...$("files").files];if(!files.length){$("summary").textContent="Select fixture JSON files first.";return}
+ let rows=[],detail=[],passed=0;
+ for(const f of files){try{const d=JSON.parse(await f.text()),r=inspect(d),ok=r.envelope&&r.ids&&r.pages&&r.image;if(ok)passed++;
+ const all=[...r.issues,...r.imIssues];
+ rows.push(`<tr><td>${f.name}</td><td>${mark(r.envelope,"OK","ISSUES")}</td><td>${mark(r.ids,"OK","ISSUES")}</td><td>${mark(r.pages,"COMPLETE","INCOMPLETE")}</td><td>${mark(r.image,"PASS","ISSUES")}<br><small>${r.imIssues.length} issue(s)</small></td><td><span class="${ok?'ok':'warn'}">${ok?"STRUCTURE + PROVENANCE PASS":"REVIEW / BLOCK"}</span><br><small>${all.join("; ")||"No blocking issues"}</small></td></tr>`);
+ detail.push(`<section><h3>${f.name} — ${r.image?'<span class="ok">IMAGE PROVENANCE PASS</span>':'<span class="bad">IMAGE PROVENANCE ISSUES</span>'}</h3>${r.imIssues.length?'<ul>'+r.imIssues.map(x=>`<li class="bad">${x}</li>`).join("")+'</ul>':'<p class="ok">Every image occurrence has valid occurrence, source, entity, image and page IDs.</p>'}${r.warnings.length?'<p class="warn">Warnings: '+r.warnings.join("; ")+'</p>':""}</section>`)}catch(e){rows.push(`<tr><td>${f.name}</td><td colspan="5" class="bad">JSON parse failure: ${String(e)}</td></tr>`);detail.push(`<p class="bad">${f.name}: JSON parse failure</p>`)}}
+ $("out").innerHTML=rows.join("");$("imageDetails").innerHTML=detail.join("<hr>");$("summary").textContent=`Checked ${files.length} file(s): ${passed} passed all structural/provenance checks; ${files.length-passed} require review. No application database was accessed.`};
+</script></body></html>
