@@ -1,0 +1,58 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>INI-CET V16.4.2 Function QA</title>
+<style>body{font:16px system-ui;background:#0b1220;color:#e8eef8;padding:18px;max-width:1000px;margin:auto}.card{background:#151f32;border:1px solid #34435c;border-radius:12px;padding:16px;margin:12px 0}button{padding:12px 18px;background:#0784ad;color:white;border:0;border-radius:8px;font-size:16px}.pass{color:#70dfa0}.fail{color:#ff9292}li{margin:8px 0}.muted{color:#aab8cc}</style></head><body>
+<h1>INI-CET V16.4.2 — Function QA</h1>
+<p>Isolated tests of the matching, conflict-classification and provenance functions. No application localStorage is accessed.</p>
+<div class="card"><button id="run">Run function tests</button><p id="summary" class="muted">Not run yet.</p></div>
+<div class="card"><h2>Results</h2><ol id="results"></ol></div>
+<div class="card"><h2>Test boundary</h2><p>These tests exercise the extracted V16.4.2 function logic with a controlled in-memory store. They do not test browser storage, full UI event wiring, actual merge transaction, rollback, export, restore or multi-PDF rendering.</p></div>
+<script>
+function v11Norm(s){return String(s??'').normalize('NFKC').toLowerCase().replace(/[’‘]/g,"'").replace(/[^\p{L}\p{N}%+./ -]/gu,' ').replace(/\s+/g,' ').trim()}
+function v11Text(e){return [e.content,e.statement,e.text,e.title,e.canonicalTitle,e.questionStem,e.description].filter(Boolean).join(' ')}
+function v11Tokens(s){return new Set(v11Norm(s).split(/\s+/).filter(x=>x.length>2))}
+function v11Similarity(a,b){const A=v11Tokens(a),B=v11Tokens(b);if(!A.size||!B.size)return 0;let n=0;for(const x of A)if(B.has(x))n++;return n/(A.size+B.size-n)}
+function v11Arrays(x){return Array.isArray(x)?x:[]}
+function v11Union(a,b){return [...new Set([...v11Arrays(a),...v11Arrays(b)].map(String).filter(Boolean))]}
+function v11StableId(p,s,c){let x=0;for(const ch of (s+'|'+c))x=(x*31+ch.charCodeAt(0))>>>0;return p+'-'+x.toString(16)}
+function v11Occurrence(sourceId,entityId,pageId){return{id:v11StableId('OCC',sourceId,entityId+'|'+pageId),sourceId,entityId,pageId:String(pageId??''),kind:'source'}}
+let v11KB={facts:[],knowledgeUnits:[],sources:[],sourceOccurrences:[]};
+function v11LinkOccurrence(entity,occurrence){let old=v11KB.sourceOccurrences.find(x=>x.id===occurrence.id),created=!old;if(!old){old={...occurrence};v11KB.sourceOccurrences.push(old)}entity.sourceOccurrences=v11Union(entity.sourceOccurrences,[old.id]);return created}
+function v11CanonicalFactMatch(incoming,existing){
+ const a=v11Norm(v11Text(incoming)),b=v11Norm(v11Text(existing));if(!a||!b)return null;if(a===b)return{kind:'EXACT_DUPLICATE',score:1};
+ const criticalPatterns=[/\bno\b|\bnot\b|\bwithout\b|\babsent\b|\bnegative\b|\bpositive\b|\bnever\b|\bonly\b|\bexcept\b/,
+ /\b\d+(?:\.\d+)?\s*(?:%|mg|mcg|g|ml|mm|cm|kg|iu|units?|days?|hours?)\b/,
+ /\b(?:acute|chronic|adult|paediatric|pediatric|neonatal|pregnant|pregnancy|left|right|proximal|distal|first-line|second-line)\b/];
+ for(const p of criticalPatterns){const aa=(a.match(p)||[]).join('|'),bb=(b.match(p)||[]).join('|');if(aa!==bb)return{kind:'POSSIBLE_OVERLAP',score:v11Similarity(a,b),guarded:true,requiresHumanReview:true}}
+ const score=v11Similarity(a,b);if(score>=.82)return{kind:'LIKELY_SEMANTIC_DUPLICATE',score,requiresHumanReview:true};if(score>=.58)return{kind:'POSSIBLE_OVERLAP',score,requiresHumanReview:true};return null;
+}
+function v11InferConflictClass(conflict,facts=[]){const raw=[conflict?.type,conflict?.description,conflict?.resolution,...facts.map(f=>f.statement||f.content||'')].join(' ').toLowerCase();if(/intentionally inaccurate|deliberately inaccurate|known incorrect|deliberate(?:ly)? wrong|incorrect annotation/.test(raw))return'INTENTIONAL_INACCURACY';if(/source[_ -]internal[_ -](?:annotation[_ -])?conflict|internal source error|source contains an error/.test(raw))return'SOURCE_INTERNAL_ERROR';if(/context[-_ ]specific|variant|different context/.test(raw))return'CONTEXT_DEPENDENT_VARIANT';return'UNCLASSIFIED_REQUIRES_HUMAN_REVIEW'}
+function v11AttachReviewProvenance(item){
+ const incoming=item?.incoming||{},sourceId=String(item?.sourceId||incoming.sourceId||''),targetId=String(item?.existingId||'');
+ if(!sourceId||!targetId)return{ok:false,reason:'Missing sourceId or canonical target ID.'};
+ const source=v11KB.sources.find(x=>String(x.sourceId)===sourceId);if(!source)return{ok:false,reason:'Source registry entry missing.'};
+ const target=v11KB.facts.find(x=>String(x.id)===targetId)||v11KB.knowledgeUnits.find(x=>String(x.id)===targetId);if(!target)return{ok:false,reason:'Canonical target missing.'};
+ const rawRows=v11Arrays(incoming.sourceOccurrences),pages=v11Union(incoming.sourcePageIds,(incoming.sourcePageId||incoming.pageNumber)?[incoming.sourcePageId||incoming.pageNumber]:[]);
+ for(const raw of rawRows){const pg=raw.pageId??raw.pageNumber??raw.page??'';if(pg!=='')pages.push(String(pg))}
+ const uniquePages=[...new Set(pages.map(String).filter(Boolean))];if(!uniquePages.length)return{ok:false,reason:'No source page reference.'};
+ const validPageIds=new Set(v11Arrays(source.pageLedger).map(x=>String(x.pageId||''))),invalid=uniquePages.filter(pg=>!validPageIds.has(pg));if(invalid.length)return{ok:false,reason:'Unknown page(s): '+invalid.join(', ')};
+ const planned=uniquePages.map(pg=>v11Occurrence(sourceId,target.id,pg));
+ for(const raw of rawRows){const pg=String(raw.pageId??raw.pageNumber??raw.page??'');if(!pg||!validPageIds.has(pg))return{ok:false,reason:'Missing or invalid pageId.'};planned.push({...raw,id:raw.id||v11StableId('OCC',sourceId,String(target.id)+'|'+pg),sourceId,entityId:target.id,pageId:pg})}
+ const oldById=new Map(v11Arrays(v11KB.sourceOccurrences).map(x=>[String(x.id),x]));for(const occ of planned){const old=oldById.get(String(occ.id));if(old&&(String(old.sourceId)!==sourceId||String(old.entityId)!==String(target.id)||String(old.pageId)!==String(occ.pageId)))return{ok:false,reason:'Occurrence ID collision: '+occ.id}}
+ let added=0;for(const occ of planned)if(v11LinkOccurrence(target,occ))added++;target.sourcePageIds=v11Union(target.sourcePageIds,uniquePages);return{ok:true,added,targetId:target.id};
+}
+document.getElementById('run').onclick=()=>{
+ const results=[];const test=(name,ok,detail='')=>results.push({name,ok:!!ok,detail});
+ v11KB={facts:[],knowledgeUnits:[],sources:[],sourceOccurrences:[]};
+ test('Exact duplicate recognised',v11CanonicalFactMatch({statement:'median nerve formed by lateral medial cord'},{statement:'median nerve formed by lateral medial cord'})?.kind==='EXACT_DUPLICATE');
+ test('Reordered semantic candidate requires human review',v11CanonicalFactMatch({statement:'median nerve formed by lateral medial cord'},{statement:'lateral medial cord forms median nerve'})?.requiresHumanReview===true);
+ test('Negation difference is guarded',v11CanonicalFactMatch({statement:'median nerve involved in lesion'},{statement:'median nerve not involved in lesion'})?.guarded===true);
+ test('Numerical dose difference is guarded',v11CanonicalFactMatch({statement:'dose is 5 mg daily'},{statement:'dose is 10 mg daily'})?.guarded===true);
+ test('Unmarked contradiction is not auto-classified',v11InferConflictClass({description:'Two sources differ'})==='UNCLASSIFIED_REQUIRES_HUMAN_REVIEW');
+ v11KB.sources=[{sourceId:'SRC-B',pageLedger:[{pageId:'page_1'},{pageId:'page_2'}]}];v11KB.facts=[{id:'FACT-A'}];
+ const linked=v11AttachReviewProvenance({sourceId:'SRC-B',existingId:'FACT-A',incoming:{sourcePageIds:['page_1']}});
+ test('Accepted semantic duplicate links second source provenance',linked.ok&&v11KB.sourceOccurrences.length===1&&v11KB.facts[0].sourceOccurrences?.length===1);
+ const before=v11KB.sourceOccurrences.length,bad=v11AttachReviewProvenance({sourceId:'SRC-B',existingId:'FACT-A',incoming:{sourcePageIds:['page_99']}});
+ test('Invalid page rejected without partial mutation',!bad.ok&&v11KB.sourceOccurrences.length===before);
+ const el=document.getElementById('results');el.innerHTML=results.map(x=>`<li class="${x.ok?'pass':'fail'}"><b>${x.ok?'PASS':'FAIL'}</b> — ${x.name}${x.detail?' · '+x.detail:''}</li>`).join('');
+ const n=results.filter(x=>x.ok).length;document.getElementById('summary').textContent=`${n}/${results.length} isolated function tests passed. No app database was accessed.`;
+};
+</script></body></html>
