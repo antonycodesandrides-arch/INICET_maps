@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>INI-CET Master Clinical Web v4.1</title>
+  <title>INI-CET Master Clinical Web v5.0</title>
   <style>
     /* =========================================================================
        1. DESIGN TOKENS & RESET (100% OFFLINE VANILLA CSS)
@@ -1195,12 +1195,6 @@
     table.trap-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); vertical-align: top; line-height: 1.4; }
     table.trap-table td:first-child { font-weight: 800; color: #fff; }
 
-    .anki-pre {
-      background: var(--bg-canvas); border: 1px solid var(--border-subtle); border-radius: 9px;
-      padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
-      line-height: 1.5; color: #cbd5e1; white-space: pre-wrap; overflow-x: auto;
-    }
-
     .toast {
       position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 70;
       padding: 9px 14px; border-radius: 10px; background: #f8fafc; color: #0b1120;
@@ -1210,9 +1204,316 @@
     .toast.visible { display: flex; }
     .toast-undo { padding: 3px 9px; border-radius: 6px; background: #0b1120; color: #fbbf24; font-size: 11.5px; font-weight: 800; }
 
+    /* =========================================================================
+       8. v5.0 GLASSMORPHIC MODALS, DUAL TIMERS, EYE GUARD, FSRS-5 & SOCRATIC UI
+       ========================================================================= */
+    .backdrop {
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .modal, .app-modal-card {
+      background: rgba(15, 23, 42, 0.96) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .modal button.btn, .app-modal-card button.btn, .close-btn, .app-modal-close {
+      min-height: 44px;
+    }
+    .app-modal-backdrop {
+      position: fixed; inset: 0; z-index: 120;
+      background: rgba(2, 6, 23, 0.76);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .app-modal-backdrop.open { display: flex; }
+    .app-modal-card {
+      width: 100%; max-width: 680px; max-height: 90vh;
+      overflow-y: auto; padding: 20px;
+      display: flex; flex-direction: column; gap: 14px;
+      user-select: text;
+    }
+    .app-modal-card.size-sm { max-width: 440px; }
+    .app-modal-card.size-lg { max-width: 820px; }
+    .app-modal-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border-bottom: 1px solid var(--border-subtle); padding-bottom: 10px;
+    }
+    .app-modal-head h2 { font-size: 16px; font-weight: 800; color: #fff; }
+    .app-modal-close {
+      min-width: 44px; height: 44px; border-radius: 10px;
+      background: var(--bg-elevated); color: var(--text-secondary);
+      font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .app-modal-close:hover { background: var(--bg-hover); color: #fff; }
+    .app-modal-body { display: flex; flex-direction: column; gap: 12px; font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+    .app-modal-footer {
+      display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
+      border-top: 1px solid var(--border-subtle); padding-top: 12px;
+    }
+
+    /* Header v5.0 pills */
+    .timer-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 0 10px; min-height: 32px; border-radius: 9px;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border-strong);
+      font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums;
+      color: #e2e8f0; white-space: nowrap; cursor: pointer;
+    }
+    .timer-pill.exceeded {
+      background: rgba(225, 29, 72, 0.25); border-color: #fb7185; color: #ffe4e6;
+      animation: pulseWarn 1.1s infinite ease-in-out;
+    }
+    @keyframes pulseWarn {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0.45); }
+      50% { box-shadow: 0 0 16px 2px rgba(251, 113, 133, 0.72); }
+    }
+    .btn-due {
+      background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.55); color: #fcd34d;
+    }
+    .btn-due.has-due {
+      background: rgba(234, 88, 12, 0.28); border-color: #fb923c; color: #ffedd5;
+    }
+    .btn-eye.active {
+      background: rgba(16, 185, 129, 0.2); border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7;
+    }
+
+    /* Timer Exceed Non-Blocking Banner */
+    .timer-exceed-banner {
+      position: fixed; top: 54px; left: 50%; transform: translateX(-50%) translateY(-130%);
+      z-index: 90; padding: 9px 16px; border-radius: 12px;
+      background: rgba(136, 19, 55, 0.96); border: 1px solid #fb7185;
+      color: #ffe4e6; font-size: 12.5px; font-weight: 800;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+      display: flex; align-items: center; gap: 10px;
+      transition: transform 0.25s ease; backdrop-filter: blur(8px);
+    }
+    .timer-exceed-banner.open { transform: translateX(-50%) translateY(0); }
+
+    /* 20-20-20 Eye Protection Full-Screen Freeze Overlay */
+    .eye-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(2, 6, 23, 0.88);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      gap: 18px; text-align: center; padding: 24px;
+    }
+    .eye-overlay.open { display: flex; }
+    .eye-ring-wrap { position: relative; width: 156px; height: 156px; display: flex; align-items: center; justify-content: center; }
+    .eye-ring-wrap svg { transform: rotate(-90deg); width: 156px; height: 156px; }
+    .eye-countdown-num { position: absolute; font-size: 40px; font-weight: 900; color: #6ee7b7; font-variant-numeric: tabular-nums; }
+
+    /* Completion & FSRS Status Badges */
+    .comp-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 900;
+      letter-spacing: 0.02em; white-space: nowrap;
+    }
+    .comp-badge.completed { background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.55); color: #6ee7b7; }
+    .comp-badge.expiring { background: rgba(245, 158, 11, 0.22); border: 1px solid rgba(245, 158, 11, 0.65); color: #fde68a; }
+    .comp-badge.overdue { background: rgba(244, 63, 94, 0.22); border: 1px solid rgba(244, 63, 94, 0.65); color: #fda4af; }
+
+    /* FSRS Repetition Pattern Timeline */
+    .fsrs-timeline-card {
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(99, 102, 241, 0.35);
+      border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .fsrs-tl-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .fsrs-int-chip {
+      padding: 4px 8px; border-radius: 8px; font-size: 10.5px; font-weight: 800;
+      border: 1px solid var(--border-strong); background: var(--bg-canvas);
+      font-variant-numeric: tabular-nums;
+    }
+    .fsrs-int-chip.r1 { color: #fda4af; border-color: rgba(244, 63, 94, 0.45); }
+    .fsrs-int-chip.r2 { color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); }
+    .fsrs-int-chip.r3 { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45); }
+    .fsrs-int-chip.r4 { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
+
+    /* Top Next-Step Quick-Drill Table */
+    .next-step-panel {
+      background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 12px; padding: 10px; overflow-x: auto;
+    }
+    table.next-step-table { width: 100%; border-collapse: collapse; font-size: 11.5px; min-width: 580px; }
+    table.next-step-table th {
+      text-align: left; padding: 7px 8px; font-size: 10px; text-transform: uppercase;
+      letter-spacing: 0.04em; color: #fcd34d; border-bottom: 1px solid var(--border-strong);
+      background: rgba(30, 41, 59, 0.65);
+    }
+    table.next-step-table td {
+      padding: 8px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; color: var(--text-secondary);
+    }
+    .key-step-badge {
+      display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px;
+      border-radius: 6px; font-size: 9.5px; font-weight: 900;
+      background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.55); color: #fde68a;
+    }
+    .ns-opt-btn {
+      display: block; width: 100%; text-align: left; padding: 6px 8px; margin-bottom: 4px;
+      border-radius: 7px; border: 1px solid var(--border-strong); background: var(--bg-canvas);
+      font-size: 11px; color: var(--text-secondary); min-height: 36px; transition: all 0.12s ease;
+    }
+    .ns-opt-btn:hover { border-color: #38bdf8; color: #fff; }
+    .ns-opt-btn.correct { background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #d1fae5; }
+    .ns-opt-btn.wrong { background: rgba(244, 63, 94, 0.2); border-color: #fb7185; color: #ffe4e6; }
+
+    /* Socratic Stage Badges & Options */
+    .stage-badge.presentation { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45); }
+    .stage-badge.workup { background: rgba(129, 140, 248, 0.2); color: #c7d2fe; border: 1px solid rgba(129, 140, 248, 0.45); }
+    .stage-badge.radiology { background: rgba(192, 132, 252, 0.2); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.45); }
+    .stage-badge.differential { background: rgba(251, 191, 36, 0.2); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.45); }
+    .stage-badge.prognosis { background: rgba(45, 212, 191, 0.2); color: #99f6e4; border: 1px solid rgba(45, 212, 191, 0.45); }
+
+    .socratic-options { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .socratic-opt {
+      display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px;
+      border-radius: 10px; border: 1px solid var(--border-strong);
+      background: rgba(15, 23, 42, 0.85); color: var(--text-primary);
+      text-align: left; font-size: 12.2px; line-height: 1.4; min-height: 44px;
+      transition: all 0.14s ease;
+    }
+    .socratic-opt:hover { border-color: #38bdf8; background: rgba(30, 41, 59, 0.9); }
+    .socratic-opt.opt-correct { background: rgba(6, 78, 59, 0.55); border-color: #10b981; color: #ecfdf5; }
+    .socratic-opt.opt-wrong { background: rgba(136, 19, 55, 0.5); border-color: #fb7185; color: #ffe4e6; }
+    .consequence-banner {
+      margin-top: 8px; padding: 9px 11px; border-radius: 9px;
+      background: rgba(136, 19, 55, 0.45); border: 1px solid #fb7185;
+      color: #ffe4e6; font-size: 11.8px; line-height: 1.45; font-weight: 600;
+    }
+    details.breakdown-drawer {
+      margin-top: 8px; border: 1px solid rgba(99, 102, 241, 0.4);
+      border-radius: 10px; background: rgba(15, 23, 42, 0.92); overflow: hidden;
+    }
+    details.breakdown-drawer summary {
+      padding: 9px 12px; font-size: 11.8px; font-weight: 800; color: #c7d2fe;
+      cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center;
+      min-height: 40px;
+    }
+    .breakdown-body {
+      padding: 10px 12px; border-top: 1px solid var(--border-subtle);
+      display: flex; flex-direction: column; gap: 8px; font-size: 11.8px; line-height: 1.48;
+    }
+    .bd-item strong { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; margin-bottom: 2px; }
+
+    /* FSRS Grading Bar */
+    .fsrs-grade-bar {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px;
+    }
+    .fsrs-btn {
+      min-height: 44px; border-radius: 9px; font-size: 11px; font-weight: 800;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      border: 1px solid var(--border-strong); background: var(--bg-canvas);
+    }
+    .fsrs-btn span.ivl { font-size: 9.5px; opacity: 0.85; font-weight: 700; }
+    .fsrs-btn.again { border-color: rgba(244, 63, 94, 0.6); color: #fda4af; }
+    .fsrs-btn.hard { border-color: rgba(245, 158, 11, 0.6); color: #fcd34d; }
+    .fsrs-btn.good { border-color: rgba(16, 185, 129, 0.6); color: #6ee7b7; }
+    .fsrs-btn.easy { border-color: rgba(56, 189, 248, 0.6); color: #7dd3fc; }
+
+    /* Collapsible Modules & Cut Toggle */
+    .algo-module-wrap {
+      border: 1px solid var(--border-subtle); border-radius: 14px;
+      background: rgba(15, 23, 42, 0.55); padding: 10px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .algo-module-wrap.module-cut { opacity: 0.52; border-style: dashed; border-color: rgba(244, 63, 94, 0.45); }
+    .algo-module-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      cursor: pointer; padding: 4px 6px;
+    }
+    .algo-module-title { font-size: 12.5px; font-weight: 900; color: #f8fafc; display: flex; align-items: center; gap: 6px; }
+
+    /* Duplicate pair cards */
+    .dup-pair-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 640px) { .dup-pair-grid { grid-template-columns: 1fr; } }
+    .dup-card {
+      background: var(--bg-canvas); border: 1px solid var(--border-strong);
+      border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .storage-item-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 8px 10px; border-radius: 9px; background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+    }
+    .warn-alert-box {
+      background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.55);
+      border-radius: 10px; padding: 9px 12px; display: flex; align-items: center;
+      justify-content: space-between; gap: 8px; flex-wrap: wrap; color: #fde68a; font-size: 11.8px; font-weight: 700;
+    }
+    .quick-drill-card {
+      background: rgba(15, 23, 42, 0.92); border: 1px solid var(--border-strong);
+      border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .qd-header-2line {
+      background: rgba(30, 41, 59, 0.7); border-left: 3px solid #38bdf8;
+      padding: 8px 10px; border-radius: 0 8px 8px 0; font-size: 11.5px; line-height: 1.45;
+    }
+
+    /* Director Dashboard, Circadian Bar, 4-Way Diff Matrix & Audit Strip */
+    .director-view-wrap {
+      position: absolute; inset: 0; z-index: 26;
+      background: var(--bg-canvas); display: none; flex-direction: column; overflow: hidden;
+    }
+    .director-view-wrap.active { display: flex; }
+    .circadian-meter-track {
+      display: flex; width: 100%; height: 26px; border-radius: 9px; overflow: hidden;
+      border: 1px solid var(--border-strong); background: var(--bg-canvas);
+      font-size: 10.5px; font-weight: 800; color: #fff;
+    }
+    .circadian-meter-algo {
+      background: linear-gradient(90deg, #4f46e5, #0891b2);
+      display: flex; align-items: center; justify-content: center; white-space: nowrap; padding: 0 6px;
+    }
+    .circadian-meter-node {
+      background: linear-gradient(90deg, #059669, #d97706);
+      display: flex; align-items: center; justify-content: center; white-space: nowrap; padding: 0 6px;
+    }
+    .director-q-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 12px 14px; border-radius: 12px; background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-strong); cursor: pointer; transition: all 0.14s ease;
+    }
+    .director-q-row:hover { border-color: #38bdf8; background: rgba(30, 41, 59, 0.9); }
+    .dir-rank {
+      width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+      background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc; font-weight: 900; font-size: 12px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    table.diff-matrix-table {
+      width: 100%; border-collapse: collapse; font-size: 11px; min-width: 560px;
+      border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden;
+    }
+    table.diff-matrix-table th {
+      background: rgba(30, 41, 59, 0.85); color: #fcd34d; text-align: left;
+      padding: 6px 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.03em;
+      border-bottom: 1px solid var(--border-strong);
+    }
+    table.diff-matrix-table td {
+      padding: 6px 8px; border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); vertical-align: top;
+    }
+    .audit-strip {
+      padding: 8px 11px; border-radius: 9px; font-size: 11.5px; font-weight: 700; line-height: 1.4;
+    }
+    .audit-strip.pass { background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.55); color: #6ee7b7; }
+    .audit-strip.warn { background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.55); color: #fde68a; }
+    .interleave-banner {
+      position: fixed; top: 96px; left: 50%; transform: translateX(-50%) translateY(-160%);
+      z-index: 88; padding: 8px 14px; border-radius: 11px;
+      background: rgba(120, 53, 15, 0.96); border: 1px solid #f59e0b;
+      color: #fef3c7; font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; gap: 10px; transition: transform 0.25s ease;
+    }
+    .interleave-banner.open { transform: translateX(-50%) translateY(0); }
+
     @media print {
       body, html { background: #fff !important; color: #0f172a !important; height: auto !important; overflow: visible !important; }
-      .top-header, .canvas-pane, .side-tabs-header, .side-footer-bar, #panel-pdf, .backdrop, .modal, .toast { display: none !important; }
+      .top-header, .canvas-pane, .side-tabs-header, .side-footer-bar, #panel-pdf, .backdrop, .modal, .app-modal-backdrop, .toast, .eye-overlay, .timer-exceed-banner { display: none !important; }
       .workspace { display: block !important; overflow: visible !important; }
       .side-column { display: block !important; width: 100% !important; max-width: 100% !important; border: none !important; background: #fff !important; overflow: visible !important; }
       .notes-scroll { overflow: visible !important; }
@@ -1222,11 +1523,11 @@
 </head>
 <body>
 
-  <!-- ==================== COMPACT 48PX TOP HEADER ==================== -->
+  <!-- ==================== COMPACT v5.0 TOP HEADER ==================== -->
   <header class="top-header">
     <div class="header-left">
       <div class="brand">
-        <div class="brand-icon">v4.1</div>
+        <div class="brand-icon">v5.0</div>
         <span class="brand-title">INI-CET Clinical Web</span>
       </div>
 
@@ -1241,6 +1542,7 @@
       <div class="mode-group" role="tablist" aria-label="Workspace Mode">
         <button id="mode-map" class="mode-pill active" onclick="setWorkspaceMode('map')">🕸️ Map</button>
         <button id="mode-algo" class="mode-pill" onclick="setWorkspaceMode('algo')">🔀 Algorithms</button>
+        <button id="mode-director" class="mode-pill" onclick="setWorkspaceMode('director')">🧭 What To Do Next</button>
       </div>
 
       <div id="depth-group" class="depth-group">
@@ -1251,12 +1553,20 @@
     </div>
 
     <div class="header-right">
+      <button id="timer-pill" class="timer-pill" onclick="openTimerSettingsModal()" title="Click to configure case/drill timer limits">
+        <span id="timer-display">⏱️ Case 00:00 / 05:00 | Session 00:00</span>
+      </button>
+      <button id="audio-mute-btn" class="btn" onclick="toggleAudioMute()" title="Toggle soft Web Audio chimes" style="padding:0 8px;">🔊</button>
+      <button id="eye-guard-btn" class="btn btn-eye active" onclick="toggleEyeGuard()" title="Toggle 20-20-20 Eye Protection">👁️ 20-20-20: ON</button>
+      <button id="due-fsrs-btn" class="btn btn-due" onclick="openDueFSRSDrillModal()" title="Rapid drill of all due/expiring FSRS steps">🔥 Due FSRS (0)</button>
       <button id="recall-btn" class="btn btn-recall" onclick="toggleRecallMode()">
         <span class="recall-dot"></span>
         <span id="recall-label">Active Recall</span>
       </button>
-      <button class="btn btn-add" onclick="openAddNodeModal('create')">+ Add Node</button>
-      <button class="btn btn-rose" onclick="openTrapsModal()">50/50 &amp; Anki</button>
+      <button id="add-primary-btn" class="btn btn-add" onclick="openAddNodeOrAlgoModal('json')">+ Add Node / Algorithm</button>
+      <button id="trash-bin-btn" class="btn" onclick="openTrashBinModal()" title="7-Day Recycle Bin">🗑️ Bin (0)</button>
+      <button class="btn" onclick="openStorageManagerModal()" title="Storage, Backup & Duplicate Cleaner">💾 Storage</button>
+      <button class="btn btn-rose" onclick="openTrapsModal()">50/50 Traps</button>
     </div>
   </header>
 
@@ -1323,19 +1633,31 @@
         <button class="ctrl-btn text-sm" onclick="fitView()" aria-label="Fit View">Fit</button>
       </div>
 
+      <!-- v5.0 WHAT TO DO NEXT DIRECTOR DASHBOARD -->
+      <div id="director-view-wrap" class="director-view-wrap" aria-label="What To Do Next Director Dashboard">
+        <div id="director-canvas-scroll" class="algo-canvas-scroll" style="padding:16px;"></div>
+      </div>
+
       <!-- v4.0 CLINICAL ALGORITHM & CLASSIFICATION RENDERER (100% OFFLINE) -->
       <div id="algo-view-wrap" class="algo-view-wrap" aria-label="Clinical Algorithm and Classification Workspace">
         <div class="algo-toolbar">
           <div class="algo-toolbar-row">
             <div id="algo-pill-strip" class="algo-pill-strip no-scrollbar"></div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <select id="warn-lead-select" class="form-control" style="width:auto;min-height:28px;padding:2px 6px;font-size:10.5px;" onchange="setWarnLeadHours(this.value)" title="FSRS expiry warning lead time">
+                <option value="6">Warn: 6h</option>
+                <option value="12" selected>Warn: 12h</option>
+                <option value="24">Warn: 24h</option>
+              </select>
+              <button type="button" class="btn" style="min-height:28px;font-size:10.5px;" onclick="openCleanDuplicatesModal()">🧹 Clean Duplicates</button>
               <button type="button" id="algo-jump-node-btn" class="btn btn-primary" style="min-height:28px;font-size:11px;" onclick="jumpFromPathwayToNode()">🕸️ View on Map</button>
             </div>
           </div>
           <div id="algo-redflags" class="algo-redflags" style="display:none;"></div>
           <div class="algo-recall-bar">
             <div class="algo-mode-tabs">
-              <button type="button" id="arm-walk" class="algo-rm-btn active" onclick="setAlgoRecallMode('walk')">🧭 Blind Step-Walk</button>
+              <button type="button" id="arm-nextstep" class="algo-rm-btn" onclick="setAlgoRecallMode('nextstep')">⚡ Next Step</button>
+              <button type="button" id="arm-walk" class="algo-rm-btn active" onclick="setAlgoRecallMode('walk')">🧭 Socratic Walk</button>
               <button type="button" id="arm-gate" class="algo-rm-btn" onclick="setAlgoRecallMode('gate')">🔀 Branch-Gate Drill</button>
               <button type="button" id="arm-occlude" class="algo-rm-btn" onclick="setAlgoRecallMode('occlude')">🙈 Full-Tree Occlusion</button>
             </div>
@@ -1407,6 +1729,7 @@
 
             <div id="ni-inline-editor" class="inline-edit-form" style="display:none;"></div>
 
+            <div id="ni-fsrs-host" class="triad-box" style="border-color:rgba(99,102,241,0.45);"></div>
             <div id="ni-triad-box" class="triad-box">
               <div class="triad-head">
                 <span style="font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:0.04em;color:#c7d2fe;" id="ni-triad-heading">🔬🦠💊 Integrated Triad</span>
@@ -1486,7 +1809,7 @@
         <div class="side-footer-bar">
           <button class="btn-xs" onclick="copyOnePageSheet()">Copy Sheet</button>
           <button class="btn-xs" onclick="window.print()">Print PDF</button>
-          <button class="btn-xs" onclick="openTrapsModal()">50/50 &amp; Anki</button>
+          <button class="btn-xs" onclick="openTrapsModal()">50/50 Traps</button>
           <button class="btn-xs" onclick="openBackupModal()">Backup JSON</button>
         </div>
       </div>
@@ -1511,6 +1834,7 @@
               <span class="pdf-offline-pill">0 API Calls</span>
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button type="button" id="sidebar-copy-algo-prompt" class="btn btn-add" style="min-height:28px;font-size:10.5px;" onclick="copyAlgoPromptV5()">📋 Copy Algorithm Prompt (12-Point Checked)</button>
               <button type="button" class="btn" style="min-height:26px;font-size:10.5px;" onclick="copyStrictPathwayTemplate()">📋 Copy Template</button>
               <button type="button" class="btn btn-rose" style="min-height:26px;font-size:10.5px;" onclick="clearStrictPathwayInput()">🧹 Clear</button>
             </div>
@@ -1534,6 +1858,7 @@
               <span class="pdf-title">📄 PDF Node Generator</span>
               <span class="pdf-offline-pill">100% Offline • No API Key</span>
             </div>
+            <button type="button" id="sidebar-copy-node-prompt" class="btn btn-primary" style="width:100%;min-height:32px;font-size:11px;" onclick="copyNodePromptV5()">📋 Copy Node Prompt (10-Point + Auto-Wire)</button>
             <label id="pdf-dropzone" class="pdf-dropzone" for="pdf-file-input">
               <span class="pdf-dropzone-main">Upload PDF, TXT, or MD</span>
               <span class="pdf-dropzone-sub">Extracts text locally in your browser &amp; drafts a graph node</span>
@@ -1688,10 +2013,10 @@
     </form>
   </div>
 
-  <!-- Modal 2: 50/50 & Surgical Anki -->
+  <!-- Modal 2: 50/50 Discriminators -->
   <div id="traps-modal" class="modal" style="max-width:660px;">
     <div class="modal-head">
-      <h2 id="traps-modal-title">50/50 Discriminators &amp; Surgical Anki</h2>
+      <h2 id="traps-modal-title">50/50 Discriminators</h2>
       <button class="close-btn" onclick="closeAllModals()">✕</button>
     </div>
     <div>
@@ -1700,13 +2025,6 @@
         <thead><tr><th>Trap Pair</th><th>Decisive Discriminator</th></tr></thead>
         <tbody id="traps-table-body"></tbody>
       </table>
-    </div>
-    <div>
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-        <div class="ni-subhead" style="margin-bottom:0;color:#34d399;">Surgical Anki TSV (02_PYQ_And_50-50_Mistakes)</div>
-        <button class="btn btn-emerald" style="min-height:30px;" onclick="copyAnkiTSV()">Copy Anki TSV</button>
-      </div>
-      <pre id="traps-anki-pre" class="anki-pre"></pre>
     </div>
   </div>
 
@@ -1727,6 +2045,49 @@
     <div style="border-top:1px solid var(--border-subtle);padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
       <button class="btn btn-emerald" style="min-height:30px;" onclick="runClinicalWebSelfTests()">🧪 Run Pre-Flight Self-Tests</button>
       <button class="btn btn-rose" style="min-height:30px;" onclick="resetToDefaults()">Reset Defaults</button>
+    </div>
+  </div>
+
+  <!-- v5.0 Non-Blocking Timer Exceed Alert Banner -->
+  <div id="timer-exceed-banner" class="timer-exceed-banner" role="status" aria-live="polite">
+    <span id="timer-exceed-text">⏰ Time Limit Exceeded (+00:00) — Commit your next step</span>
+    <button type="button" class="btn" style="min-height:30px;font-size:11px;" onclick="dismissTimerExceedBanner()">Dismiss</button>
+  </div>
+
+  <!-- v5.0 Circadian Interleave Ratio Banner -->
+  <div id="interleave-banner" class="interleave-banner" role="status" aria-live="polite">
+    <span id="interleave-text">⚖️ Block ratio shift suggested — switch mode to stay balanced</span>
+    <button type="button" class="btn btn-primary" style="min-height:28px;font-size:10.5px;" onclick="setWorkspaceMode('director'); document.getElementById('interleave-banner').classList.remove('open');">View Plan</button>
+    <button type="button" class="btn" style="min-height:28px;font-size:10.5px;" onclick="document.getElementById('interleave-banner').classList.remove('open')">Dismiss</button>
+  </div>
+
+  <!-- v5.0 20-20-20 Eye Protection Freeze Overlay -->
+  <div id="eye-overlay" class="eye-overlay" role="dialog" aria-modal="true" aria-label="20-20-20 Eye Protection Break">
+    <div style="font-size:14px;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;color:#6ee7b7;">👁️ 20-20-20 Eye Protection Reset</div>
+    <h2 style="font-size:26px;font-weight:900;color:#fff;max-width:460px;">Look 20 feet away to relax your ciliary muscles</h2>
+    <div class="eye-ring-wrap">
+      <svg viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="52" stroke="rgba(148,163,184,0.22)" stroke-width="8" fill="none"></circle>
+        <circle id="eye-ring-progress" cx="60" cy="60" r="52" stroke="#10b981" stroke-width="8" stroke-linecap="round" fill="none" stroke-dasharray="326.7" stroke-dashoffset="0"></circle>
+      </svg>
+      <div id="eye-countdown-num" class="eye-countdown-num">20s</div>
+    </div>
+    <p style="font-size:13px;color:var(--text-secondary);max-width:420px;">All active study timers are paused. The workspace will auto-resume gently at 0s.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+      <button type="button" class="btn" style="min-height:44px;padding:0 18px;" onclick="snoozeEyeBreak()">Snooze 5m</button>
+      <button type="button" class="btn btn-emerald" style="min-height:44px;padding:0 18px;" onclick="endEyeBreak()">Resume Now</button>
+    </div>
+  </div>
+
+  <!-- v5.0 Unified Glassmorphic Modal System (AppModal) -->
+  <div id="app-modal-backdrop" class="app-modal-backdrop" onclick="if(event.target===this) AppModal.close()">
+    <div id="app-modal-card" class="app-modal-card" role="dialog" aria-modal="true">
+      <div class="app-modal-head">
+        <h2 id="app-modal-title">Dialog</h2>
+        <button type="button" class="app-modal-close" onclick="AppModal.close()" aria-label="Close modal">✕</button>
+      </div>
+      <div id="app-modal-body" class="app-modal-body"></div>
+      <div id="app-modal-footer" class="app-modal-footer"></div>
     </div>
   </div>
 
@@ -1807,12 +2168,6 @@
           { source: 'C_TAMP', target: 'C_CP', label: '50/50 Trap', isTrap: true, trapDesc: 'Tamponade: ABSENT y-descent + pulsus paradoxus + electrical alternans. Constrictive: STEEP y-descent + Kussmaul + pericardial knock.' },
           { source: 'C_CP', target: 'C_RVMI', label: '50/50 Trap', isTrap: true, trapDesc: 'Both have Kussmaul sign + high JVP; RV MI is acute (RCA ST↑ in V4R, avoid nitrates) vs Constrictive is chronic (TB calcification + knock).' },
           { source: 'C_IE', target: 'C_ARF', label: '50/50 Trap', isTrap: true, trapDesc: 'IE: Osler (painful) & Janeway (painless) + TEE vegetations. ARF: Migratory polyarthritis + Aschoff bodies + Benzathine Pen G.' }
-        ],
-        anki: [
-          'Effect of Valsalva maneuver on HOCM vs Aortic Stenosis murmur\tHOCM murmur INCREASES (less preload narrows LVOT); AS murmur DECREASES\t02_PYQ_And_50-50_Mistakes',
-          'JVP waveform difference: Cardiac Tamponade vs Constrictive Pericarditis\tTamponade: Prominent x-descent, ABSENT y-descent; Constrictive Pericarditis: Steep y-descent (Friedrich sign) + Kussmaul sign\t02_PYQ_And_50-50_Mistakes',
-          'First-line drug in Aortic Dissection before vasodilators & why\tIV Beta-blocker (Esmolol/Labetalol) to lower HR (<60) & shear stress (dP/dt) before Nitroprusside\t02_PYQ_And_50-50_Mistakes',
-          'Anticoagulation rule in Mitral Stenosis with Atrial Fibrillation\tWarfarin (INR 2–3); DOACs are CONTRAINDICATED in moderate-to-severe rheumatic MS\t02_PYQ_And_50-50_Mistakes'
         ]
       },
 
@@ -1879,12 +2234,6 @@
           { source: 'C_EMPH', target: 'C_CB', label: '50/50 Trap', isTrap: true, trapDesc: 'Emphysema: LOW DLCO (alveolar capillary loss), pink puffer. Chronic Bronchitis: NORMAL DLCO, blue bloater.' },
           { source: 'C_ASTHMA', target: 'C_ABPA', label: '50/50 Trap', isTrap: true, trapDesc: 'ABPA adds Aspergillus sensitization, IgE >1000, fleeting infiltrates, and central bronchiectasis -> Prednisolone + Itraconazole.' },
           { source: 'C_ARDS', target: 'C_PE', label: '50/50 Trap', isTrap: true, trapDesc: 'ARDS: Diffuse bilateral opacities + PaO2/FiO2 <=300 (shunt) -> 6 mL/kg TV. PE: Clear CXR (dead space) -> CTPA & anticoagulation.' }
-        ],
-        anki: [
-          'Only two interventions proven to improve survival in COPD\t1. Smoking cessation  2. Long-term oxygen therapy (LTOT >15 hours/day)\t02_PYQ_And_50-50_Mistakes',
-          'Sarcoidosis granuloma inclusions & mechanism of hypercalcemia\tSchaumann bodies & Asteroid bodies; macrophage 1-alpha-hydroxylase converts 25-OH to active 1,25-(OH)2 Vitamin D\t02_PYQ_And_50-50_Mistakes',
-          'Most common malignancy vs most specific malignancy in Asbestosis\tMost common: Bronchogenic carcinoma; Most specific: Malignant mesothelioma\t02_PYQ_And_50-50_Mistakes',
-          'ARDS Berlin PaO2/FiO2 cutoff & lung-protective tidal volume\tPaO2/FiO2 <= 300 mmHg (non-cardiogenic); Low tidal volume 6 mL/kg predicted body weight + PEEP\t02_PYQ_And_50-50_Mistakes'
         ]
       },
 
@@ -1946,12 +2295,6 @@
           { source: 'C_MG', target: 'C_LEMS', label: '50/50 Trap', isTrap: true, trapDesc: 'MG: Postsynaptic AChR, worsens with use, thymoma. LEMS: Presynaptic VGCC, improves with use, SCLC.' },
           { source: 'C_SAH', target: 'C_BACT', label: '50/50 Trap', isTrap: true, trapDesc: 'Both have sudden headache + neck stiffness; SAH is maximal at onset with NCCT blood/xanthochromia vs Meningitis has high fever + PMN CSF.' },
           { source: 'C_STROKE', target: 'C_SDH', label: '50/50 Trap', isTrap: true, trapDesc: 'Both cause acute/subacute hemiparesis; NCCT Brain FIRST rules out SDH/bleed before giving IV Alteplase!' }
-        ],
-        anki: [
-          'CT shape & suture rule: Epidural Hematoma (EDH) vs Subdural Hematoma (SDH)\tEDH: Biconvex/lens, does NOT cross sutures (MMA); SDH: Crescentic, CROSSES sutures (bridging veins)\t02_PYQ_And_50-50_Mistakes',
-          'Myasthenia Gravis vs Lambert-Eaton (LEMS): Antibody target & effect of use\tMG: Postsynaptic AChR Ab, worsens with use, thymoma; LEMS: Presynaptic VGCC Ab, improves with use, SCLC\t02_PYQ_And_50-50_Mistakes',
-          'Hyponatremia in SAH (CSW) vs TBM (SIADH): Volume status & treatment trap\tCSW: Hypovolemic (high BNP) -> give Normal Saline; SIADH: Euvolemic (high ADH) -> fluid restriction\t02_PYQ_And_50-50_Mistakes',
-          'Drug of choice to prevent cerebral vasospasm after Subarachnoid Hemorrhage (SAH)\tNimodipine (dihydropyridine calcium channel blocker)\t02_PYQ_And_50-50_Mistakes'
         ]
       },
 
@@ -2011,12 +2354,6 @@
           { source: 'C_PANCR', target: 'C_PUD', label: '50/50 Trap', isTrap: true, trapDesc: 'Pancreatitis: Lipase >3x ULN, radiates to back, Ringer Lactate. Perforated PUD: Rigid abdomen + free air under diaphragm on erect CXR.' },
           { source: 'C_CIRRH', target: 'C_VARICES', label: '50/50 Trap', isTrap: true, trapDesc: 'SBP: Ascitic PMN >=250 -> IV Cefotaxime + Albumin. Varices: Acute bleed -> Octreotide + EVL (Propranolol for prophylaxis, NOT acute shock).' },
           { source: 'C_CELIAC', target: 'C_CROHN', label: '50/50 Trap', isTrap: true, trapDesc: 'Celiac: Proximal D2 villous atrophy, anti-tTG IgA(+), Dermatitis Herpetiformis. Crohn: Terminal ileum B12 deficiency, string sign, non-caseating granulomas.' }
-        ],
-        anki: [
-          'Ulcerative Colitis vs Crohn Disease: Smoking effect, depth & serology	UC: Smoking PROTECTIVE, mucosal/submucosal continuous, p-ANCA(+); Crohn: Smoking WORSENS, transmural skip lesions, ASCA(+)	02_PYQ_And_50-50_Mistakes',
-          'Diagnostic cutoff & first-line drug for Spontaneous Bacterial Peritonitis (SBP)	Ascitic PMN >= 250 cells/µL; IV Cefotaxime (or Ceftriaxone) + IV Albumin (prevents HRS)	02_PYQ_And_50-50_Mistakes',
-          'Acute Esophageal Variceal Bleed triad of immediate therapy	1. IV Octreotide/Terlipressin  2. IV Ceftriaxone prophylaxis  3. Endoscopic Variceal Ligation (EVL) within 12 hours	02_PYQ_And_50-50_Mistakes',
-          'Courvoisier Law clinical sign & classic diagnosis	Palpable, non-tender gallbladder with painless progressive jaundice = Periampullary / Pancreatic head carcinoma (not gallstones)	02_PYQ_And_50-50_Mistakes'
         ]
       },
 
@@ -2077,12 +2414,6 @@
           { source: 'C_ATN', target: 'C_AIN', label: '50/50 Trap', isTrap: true, trapDesc: 'ATN: Shock/nephrotoxin, muddy brown casts. AIN: Drug allergy (NSAID/β-lactam/PPI), fever + rash + eosinophiluria + WBC casts -> stop drug + steroids.' },
           { source: 'C_RPGN', target: 'C_PSGN', label: '50/50 Trap', isTrap: true, trapDesc: 'RPGN shows Bowman crescents & rapid renal failure needing urgent pulse Methylprednisolone + Cyclophosphamide/PLEX (vs supportive PSGN).' },
           { source: 'C_RTA', target: 'C_CKD', label: '50/50 Trap', isTrap: true, trapDesc: 'RTA causes Normal AGMA (T1 pH>5.5 low K; T2 pH<5.5 Fanconi; T4 HIGH K in DM). Advanced CKD causes High AGMA (uremic anions).' }
-        ],
-        anki: [
-          'Post-Streptococcal GN (PSGN) vs IgA Nephropathy: Timing after URI & C3 level	PSGN: 2–3 weeks after infection, LOW serum C3; IgA Nephropathy: 1–3 days (synpharyngitic), NORMAL serum C3	02_PYQ_And_50-50_Mistakes',
-          'Pre-Renal AKI vs Acute Tubular Necrosis (ATN): FENa, BUN/Cr & urine casts	Pre-Renal: FENa <1%, BUN/Cr >20, hyaline casts; ATN: FENa >2%, BUN/Cr <15, muddy brown granular casts	02_PYQ_And_50-50_Mistakes',
-          'First-line immediate drug in Hyperkalemia with peaked T waves / widened QRS	IV Calcium Gluconate (stabilizes cardiac membrane immediately; does not lower serum K+)	02_PYQ_And_50-50_Mistakes',
-          'RTA Type 1 vs Type 2 vs Type 4: Serum K+ & Urine pH	Type 1 (dRTA): Low K+, Urine pH >5.5, stones; Type 2 (pRTA): Low K+, Urine pH <5.5, Fanconi; Type 4: HIGH K+, hypoaldosteronism (DM)	02_PYQ_And_50-50_Mistakes'
         ]
       }
     };
@@ -3724,18 +4055,15 @@
       const sys = BASE_SYSTEMS[currentSys];
       const nodeMap = new Map(getSysNodes().map(n => [n.id, n]));
       const trapLinks = getSysLinks().filter(l => l.isTrap);
-      document.getElementById('traps-modal-title').textContent = `${sys.name} — 50/50 & Surgical Anki`;
+      document.getElementById('traps-modal-title').textContent = `${sys.name} — 50/50 Discriminators`;
       document.getElementById('traps-table-body').innerHTML = trapLinks.map(l => {
         const a = nodeMap.get(l.source)?.label || l.source;
         const b = nodeMap.get(l.target)?.label || l.target;
         return `<tr><td>${escapeHTML(a)} vs. ${escapeHTML(b)}</td><td>${escapeHTML(l.trapDesc || l.label)}</td></tr>`;
       }).join('');
-      document.getElementById('traps-anki-pre').textContent = sys.anki.join('\n');
       document.getElementById('modal-backdrop').classList.add('open');
       document.getElementById('traps-modal').classList.add('open');
     }
-
-    function copyAnkiTSV() { copyText(BASE_SYSTEMS[currentSys].anki.join('\n'), 'Surgical Anki TSV copied!'); }
 
     function copyOnePageSheet() {
       const nodes = getSysNodes();
@@ -4890,17 +5218,529 @@
       assert('All 57 built-in Conditions have Patho/Micro/Pharm triad', missingTriad === 0, `missing=${missingTriad}`);
       assert('Inline editors & Missed toggle wired', typeof toggleNodeInlineEdit === 'function' && typeof toggleAlgoStepMissed === 'function' && typeof saveAlgoStepEdit === 'function');
       assert('Editable Cutoffs textarea present', !!document.getElementById('acc-cutoffs-ta'));
+
+      // --- v5.0 Modular Self-Tests ---
+      assert('AppModal unified pop-up API present', typeof AppModal?.open === 'function' && typeof AppModal?.confirm === 'function');
+      assert('AppStorage IndexedDB port (8 stores incl. study_logs)', typeof AppStorage?.put === 'function' && typeof AppStorage?.logStudyTime === 'function' && Array.isArray(V5_STORES) && V5_STORES.length === 8);
+
+      const fsrsInit = createDefaultFSRSCard('__test__::s1', 1000);
+      const fsrsGood1 = scheduleFSRS(fsrsInit, 3, 1000);
+      const fsrsEasy1 = scheduleFSRS(fsrsInit, 4, 1000);
+      const fsrsAgain = scheduleFSRS(fsrsGood1, 1, fsrsGood1.due);
+      assert('FSRS-5 intervals ordered (Easy > Good > Again lapse reset)', fsrsEasy1.intervalDays > fsrsGood1.intervalDays && fsrsAgain.due < fsrsGood1.due + 86400000 * 2);
+
+      const nowTest = Date.now();
+      const mockPw = { pathwayId: '__t_pw__', steps: [{ id: 's1' }] };
+      const stFirst = evaluateAlgorithmCompletion(mockPw, { 'ALGO::__t_pw__::s1': { due: nowTest + 86400000 * 5, lastRating: 1 } }, { '__t_pw__': { firstCompleted: true, degraded: false } }, 12, nowTest);
+      const stWarn = evaluateAlgorithmCompletion(mockPw, { 'ALGO::__t_pw__::s1': { due: nowTest + 3600000 * 4, lastRating: 3 } }, { '__t_pw__': { firstCompleted: true, degraded: false } }, 12, nowTest);
+      const stOver = evaluateAlgorithmCompletion(mockPw, { 'ALGO::__t_pw__::s1': { due: nowTest - 60000, lastRating: 3 } }, { '__t_pw__': { firstCompleted: true, degraded: false } }, 12, nowTest);
+      const stDeg = evaluateAlgorithmCompletion(mockPw, { 'ALGO::__t_pw__::s1': { due: nowTest + 86400000 * 5, lastRating: 1 } }, { '__t_pw__': { firstCompleted: true, degraded: true } }, 12, nowTest);
+      assert('Two-stage completion & decay states accurate', stFirst.status === 'completed' && stWarn.status === 'expiring' && stOver.status === 'overdue' && stDeg.status === 'needs_revision');
+
+      assert('Node Active Recall grading & SVG ring colors wired', typeof gradeNodeFSRS === 'function' && typeof getNodeRingColor === 'function' && getNodeRingColor('mastered') === '#10b981');
+      assert('10-point Node & 12-point Algo prompt auditors wired', typeof auditNode10Point === 'function' && typeof auditAlgo12Point === 'function');
+
+      const tiers = scanDuplicateTiers('CVS');
+      assert('Two-tier duplicate scanner returns exact & near arrays', Array.isArray(tiers.exact) && Array.isArray(tiers.near));
+      const simHigh = tokenOverlapSimilarity('Acute Pulmonary Embolism Workup', 'Acute Pulmonary Embolism Workup Algorithm');
+      const simLow = tokenOverlapSimilarity('Atrial Fibrillation', 'Acute Kidney Injury');
+      assert('Duplicate token-overlap similarity accurate', simHigh > 0.7 && simLow < 0.2);
+
+      const expiredItem = { trashId: 'tx1', expiresAt: nowTest - 1000 };
+      const liveItem = { trashId: 'tx2', expiresAt: nowTest + 86400000 * 7 };
+      assert('7-day Trash Bin expiry filter accurate', isTrashExpired(expiredItem, nowTest) && !isTrashExpired(liveItem, nowTest));
+
+      const block = getCurrentCircadianBlock(8);
+      assert('Circadian ratio router detects Morning (65/35)', block.name === 'Morning' && Math.abs(block.algoRatio - 0.65) < 0.01);
+      assert('What To Do Next Director tab & queue present', !!document.getElementById('mode-director') && typeof computeDirectorQueue === 'function');
+      assert('Timer exceed trigger fires above target limit', isCaseTimerExceeded(305, 300) && !isCaseTimerExceeded(299, 300));
+      assert('20-20-20 Eye Guard freeze overlay & controls present', !!document.getElementById('eye-overlay') && typeof triggerEyeBreak === 'function' && typeof endEyeBreak === 'function');
+      assert('Primary + Add Node / Algorithm header button present', !!document.getElementById('add-primary-btn'));
+      assert('If Missed auto-update pipeline (recordMiss) wired', typeof AppStorage?.recordMiss === 'function' && 'missedCount' in fsrsInit && 'activeMiss' in fsrsInit);
+      assert('Right-sidebar 10-pt Node & 12-pt Algo prompt copiers present', !!document.getElementById('sidebar-copy-node-prompt') && !!document.getElementById('sidebar-copy-algo-prompt'));
+      assert('Auto-wiring engine wired for links[] & wireExistingPairs[]', typeof autoWireImportedLinks === 'function');
+      assert('Anki TSV completely removed', !document.getElementById('traps-anki-pre') && typeof copyAnkiTSV === 'undefined');
+
       const passed = results.filter(r => r.pass).length;
       console.table(results);
-      showToast(`Clinical Web v4.0 Self-Tests: ${passed}/${results.length} passed`);
+      showToast(`Clinical Web v5.0 Self-Tests: ${passed}/${results.length} passed`);
       return results;
     }
 
     // =========================================================================
-    // 11. BOOTSTRAP
+    // 11. v5.0 UNIFIED GLASSMORPHIC MODAL SHELL (AppModal)
     // =========================================================================
+    const AppModal = (() => {
+      let _onClose = null;
+      function open({ title = 'Notice', body = '', actions = [], size = 'md', onClose = null } = {}) {
+        const backdrop = document.getElementById('app-modal-backdrop');
+        const card = document.getElementById('app-modal-card');
+        const titleEl = document.getElementById('app-modal-title');
+        const bodyEl = document.getElementById('app-modal-body');
+        const footerEl = document.getElementById('app-modal-footer');
+        if (!backdrop || !card || !titleEl || !bodyEl || !footerEl) return;
+        card.className = `app-modal-card ${size === 'sm' ? 'size-sm' : size === 'lg' ? 'size-lg' : ''}`;
+        titleEl.textContent = title;
+        if (typeof body === 'string') bodyEl.innerHTML = body;
+        else { bodyEl.innerHTML = ''; bodyEl.appendChild(body); }
+        footerEl.innerHTML = '';
+        actions.forEach(act => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `btn ${act.cls || ''}`;
+          btn.style.minHeight = '44px';
+          btn.textContent = act.label;
+          btn.onclick = () => { if (act.onClick) act.onClick(); };
+          footerEl.appendChild(btn);
+        });
+        footerEl.style.display = actions.length ? 'flex' : 'none';
+        _onClose = onClose;
+        backdrop.classList.add('open');
+      }
+      function close() {
+        const backdrop = document.getElementById('app-modal-backdrop');
+        if (backdrop) backdrop.classList.remove('open');
+        if (typeof _onClose === 'function') { const fn = _onClose; _onClose = null; fn(); }
+      }
+      function confirm(title, message, onConfirm, confirmLabel = 'Confirm', confirmCls = 'btn-rose') {
+        open({
+          title,
+          size: 'sm',
+          body: `<p style="margin:0;color:var(--text-secondary);font-size:13px;line-height:1.5;">${escapeHTML(message)}</p>`,
+          actions: [
+            { label: 'Cancel', onClick: () => close() },
+            { label: confirmLabel, cls: confirmCls, onClick: () => { close(); if (onConfirm) onConfirm(); } }
+          ]
+        });
+      }
+      return { open, close, confirm };
+    })();
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (document.getElementById('app-modal-backdrop')?.classList.contains('open')) AppModal.close();
+        else closeAllModals();
+      }
+    });
+  </script>
+
+  <!-- v5.0 MODULAR ZERO-BUILD OFFLINE SCRIPTS (NO type="module" FOR file:// COMPAT) -->
+  <script src="./storage.js"></script>
+  <script src="./fsrs.js"></script>
+  <script src="./prompts.js"></script>
+  <script src="./walkthrough.js"></script>
+
+  <script>
+    // =========================================================================
+    // 12. CIRCADIAN SESSION TIMER, CASE TIMER, 20-20-20 EYE GUARD & GLUE HOOKS
+    // =========================================================================
+    const DEFAULT_CIRCADIAN_BLOCKS = [
+      { id: 'morning', icon: '🌅', name: 'Morning', startHour: 5, endHour: 11, algoRatio: 0.65, nodeRatio: 0.35 },
+      { id: 'afternoon', icon: '☀️', name: 'Afternoon', startHour: 12, endHour: 16, algoRatio: 0.55, nodeRatio: 0.45 },
+      { id: 'evening', icon: '🌆', name: 'Evening', startHour: 17, endHour: 20, algoRatio: 0.60, nodeRatio: 0.40 },
+      { id: 'night', icon: '🌙', name: 'Night', startHour: 21, endHour: 4, algoRatio: 0.35, nodeRatio: 0.65 }
+    ];
+
+    let circadianBlocks = DEFAULT_CIRCADIAN_BLOCKS;
+    try {
+      const saved = localStorage.getItem(UI_PREF_KEYS.circadian);
+      if (saved) circadianBlocks = JSON.parse(saved) || DEFAULT_CIRCADIAN_BLOCKS;
+    } catch (e) {}
+
+    function getCurrentCircadianBlock(hour = new Date().getHours()) {
+      return circadianBlocks.find(b =>
+        b.startHour <= b.endHour
+          ? (hour >= b.startHour && hour <= b.endHour)
+          : (hour >= b.startHour || hour <= b.endHour)
+      ) || circadianBlocks[0];
+    }
+
+    let caseSeconds = 0;
+    let caseTargetSeconds = V5State.caseLimitSec;
+    let caseExceedNotified = false;
+    let unflushedLogSeconds = 0;
+    let eyeActiveSeconds = 0;
+    let eyeBreakActive = false;
+    let eyeBreakRemaining = 20;
+    let eyeBreakInterval = null;
+    let interleaveNotified = false;
+    let audioCtx = null;
+
+    function isCaseTimerExceeded(elapsed, target) { return elapsed > target; }
+    function formatMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+    function playSoftChime(freq = 587.33, dur = 0.25) {
+      if (V5State.audioMuted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+    function toggleAudioMute() {
+      V5State.audioMuted = !V5State.audioMuted;
+      try { localStorage.setItem(UI_PREF_KEYS.audioMuted, String(V5State.audioMuted)); } catch (e) {}
+      const btn = document.getElementById('audio-mute-btn');
+      if (btn) btn.textContent = V5State.audioMuted ? '🔇' : '🔊';
+    }
+    function startCaseTimer(limitSec = V5State.caseLimitSec) {
+      caseSeconds = 0;
+      caseTargetSeconds = limitSec;
+      caseExceedNotified = false;
+      dismissTimerExceedBanner();
+      renderTimerPill();
+    }
+    function dismissTimerExceedBanner() {
+      document.getElementById('timer-exceed-banner')?.classList.remove('open');
+    }
+    function renderTimerPill() {
+      const block = getCurrentCircadianBlock();
+      const summary = getTodayStudySummary();
+      const algoMin = Math.floor(summary.algoSecs / 60);
+      const nodeMin = Math.floor(summary.nodeSecs / 60);
+      const el = document.getElementById('timer-display');
+      const pill = document.getElementById('timer-pill');
+      if (el) el.textContent = `${block.icon} ${block.name} ${algoMin}m Algo / ${nodeMin}m Node | ⏱️ Case ${formatMMSS(caseSeconds)} / ${formatMMSS(caseTargetSeconds)}`;
+
+      const exceeded = isCaseTimerExceeded(caseSeconds, caseTargetSeconds);
+      if (pill) pill.classList.toggle('exceeded', exceeded);
+      if (exceeded) {
+        const txt = document.getElementById('timer-exceed-text');
+        if (txt) txt.textContent = `⏰ Target Time Exceeded (+${formatMMSS(caseSeconds - caseTargetSeconds)}) — Commit your next step`;
+        if (!caseExceedNotified) {
+          caseExceedNotified = true;
+          document.getElementById('timer-exceed-banner')?.classList.add('open');
+          playSoftChime(440, 0.35);
+        }
+      }
+
+      // Soft circadian interleave suggestion once per block if one mode > target + 25% after 10 min
+      if (summary.totalSecs >= 600 && !interleaveNotified) {
+        const actualAlgo = summary.algoSecs / summary.totalSecs;
+        if (Math.abs(actualAlgo - block.algoRatio) > 0.25) {
+          interleaveNotified = true;
+          const it = document.getElementById('interleave-text');
+          const sug = actualAlgo > block.algoRatio ? 'Map Active Recall Nodes' : 'Clinical Algorithms';
+          if (it) it.textContent = `⚖️ ${block.name} balance shift: switch briefly to ${sug} (${Math.round(block.algoRatio * 100)}/${Math.round(block.nodeRatio * 100)} target)`;
+          document.getElementById('interleave-banner')?.classList.add('open');
+        }
+      }
+    }
+
+    function openTimerSettingsModal() {
+      const b = getCurrentCircadianBlock();
+      const blocksHtml = circadianBlocks.map((cb, idx) => `
+        <div style="display:grid;grid-template-columns:1.2fr 0.7fr 0.7fr 0.9fr;gap:5px;align-items:center;font-size:11px;">
+          <strong>${cb.icon} ${cb.name}</strong>
+          <input id="cb-st-${idx}" class="form-control" type="number" min="0" max="23" value="${cb.startHour}" title="Start hour" style="padding:4px 6px;" />
+          <input id="cb-en-${idx}" class="form-control" type="number" min="0" max="23" value="${cb.endHour}" title="End hour" style="padding:4px 6px;" />
+          <input id="cb-ra-${idx}" class="form-control" type="number" min="10" max="90" value="${Math.round(cb.algoRatio * 100)}" title="Algo %" style="padding:4px 6px;" />
+        </div>`).join('');
+      AppModal.open({
+        title: '⏱️ Circadian Block & Case Timer Settings',
+        size: 'md',
+        body: `
+          <div style="font-size:12px;color:#7dd3fc;font-weight:700;">${b.icon} Active Block: ${b.name} (${Math.round(b.algoRatio * 100)}% Algo : ${Math.round(b.nodeRatio * 100)}% Node)</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Full Walkthrough Target (min)</label>
+              <input id="ts-case-min" class="form-control" type="number" min="1" max="30" value="${Math.round(V5State.caseLimitSec / 60)}" />
+            </div>
+            <div class="form-group">
+              <label>Next-Step Drill Target (min)</label>
+              <input id="ts-drill-min" class="form-control" type="number" min="1" max="15" value="${Math.round(V5State.drillLimitSec / 60)}" />
+            </div>
+          </div>
+          <div style="border-top:1px solid var(--border-subtle);padding-top:8px;display:flex;flex-direction:column;gap:5px;">
+            <div style="display:grid;grid-template-columns:1.2fr 0.7fr 0.7fr 0.9fr;gap:5px;font-size:10px;color:var(--text-muted);font-weight:800;">
+              <span>BLOCK</span><span>START H</span><span>END H</span><span>ALGO %</span>
+            </div>
+            ${blocksHtml}
+          </div>
+          <button type="button" class="btn" onclick="startCaseTimer(caseTargetSeconds); AppModal.close();">↺ Reset Current Case Timer</button>
+        `,
+        actions: [
+          { label: 'Cancel', onClick: () => AppModal.close() },
+          { label: 'Save Settings', cls: 'btn-emerald', onClick: () => {
+            V5State.caseLimitSec = Math.max(60, (parseInt(document.getElementById('ts-case-min').value, 10) || 5) * 60);
+            V5State.drillLimitSec = Math.max(30, (parseInt(document.getElementById('ts-drill-min').value, 10) || 2) * 60);
+            localStorage.setItem(UI_PREF_KEYS.caseLimit, String(V5State.caseLimitSec));
+            localStorage.setItem(UI_PREF_KEYS.drillLimit, String(V5State.drillLimitSec));
+            circadianBlocks = circadianBlocks.map((cb, idx) => {
+              const s = Math.max(0, Math.min(23, parseInt(document.getElementById(`cb-st-${idx}`)?.value, 10) || cb.startHour));
+              const e = Math.max(0, Math.min(23, parseInt(document.getElementById(`cb-en-${idx}`)?.value, 10) || cb.endHour));
+              const aPct = Math.max(10, Math.min(90, parseInt(document.getElementById(`cb-ra-${idx}`)?.value, 10) || Math.round(cb.algoRatio * 100)));
+              return { ...cb, startHour: s, endHour: e, algoRatio: aPct / 100, nodeRatio: (100 - aPct) / 100 };
+            });
+            localStorage.setItem(UI_PREF_KEYS.circadian, JSON.stringify(circadianBlocks));
+            caseTargetSeconds = algoRecallMode === 'nextstep' ? V5State.drillLimitSec : V5State.caseLimitSec;
+            renderTimerPill(); AppModal.close(); showToast('Timer & circadian settings updated.');
+          }}
+        ]
+      });
+    }
+
+    function toggleEyeGuard() {
+      V5State.eyeGuardEnabled = !V5State.eyeGuardEnabled;
+      localStorage.setItem(UI_PREF_KEYS.eyeGuard, String(V5State.eyeGuardEnabled));
+      const btn = document.getElementById('eye-guard-btn');
+      if (btn) {
+        btn.classList.toggle('active', V5State.eyeGuardEnabled);
+        btn.textContent = V5State.eyeGuardEnabled ? '👁️ 20-20-20: ON' : '👁️ 20-20-20: OFF';
+      }
+    }
+    function triggerEyeBreak() {
+      eyeBreakActive = true;
+      eyeBreakRemaining = 20;
+      document.getElementById('eye-overlay')?.classList.add('open');
+      playSoftChime(523.25, 0.3);
+      updateEyeRing();
+      if (eyeBreakInterval) clearInterval(eyeBreakInterval);
+      eyeBreakInterval = setInterval(() => {
+        eyeBreakRemaining--;
+        updateEyeRing();
+        if (eyeBreakRemaining <= 0) { endEyeBreak(); playSoftChime(659.25, 0.35); }
+      }, 1000);
+    }
+    function updateEyeRing() {
+      const num = document.getElementById('eye-countdown-num');
+      const ring = document.getElementById('eye-ring-progress');
+      if (num) num.textContent = `${eyeBreakRemaining}s`;
+      if (ring) ring.style.strokeDashoffset = String(326.7 * (1 - eyeBreakRemaining / 20));
+    }
+    function snoozeEyeBreak() {
+      endEyeBreak();
+      eyeActiveSeconds = Math.max(0, 1200 - 300);
+      showToast('Eye break snoozed for 5 minutes.');
+    }
+    function endEyeBreak() {
+      if (eyeBreakInterval) { clearInterval(eyeBreakInterval); eyeBreakInterval = null; }
+      eyeBreakActive = false;
+      eyeActiveSeconds = 0;
+      document.getElementById('eye-overlay')?.classList.remove('open');
+    }
+
+    // Active timer tick + study_logs flush every 30s
+    setInterval(() => {
+      if (document.hidden || eyeBreakActive) return;
+      if (workspaceMode === 'algo') caseSeconds++;
+      unflushedLogSeconds++;
+      if (unflushedLogSeconds >= 30) {
+        const block = getCurrentCircadianBlock().name;
+        AppStorage.logStudyTime({
+          block,
+          subject: currentSys,
+          mode: workspaceMode === 'algo' ? 'algo' : 'map',
+          targetId: workspaceMode === 'algo' ? (activePathwayId || 'algo') : (selectedNodeId || 'node'),
+          secondsSpent: unflushedLogSeconds
+        });
+        unflushedLogSeconds = 0;
+      }
+      if (V5State.eyeGuardEnabled) {
+        eyeActiveSeconds++;
+        if (eyeActiveSeconds >= 1200) triggerEyeBreak();
+      }
+      renderTimerPill();
+    }, 1000);
+    setInterval(() => { AppStorage.purgeExpiredTrash(); updateDueBadge(); }, 3600000);
+
+    // --- Wire v4.1 core hooks seamlessly to modular v5.0 modules ---
+    const _origSetWorkspaceMode = setWorkspaceMode;
+    setWorkspaceMode = function (mode) {
+      if (mode === 'director') {
+        workspaceMode = 'director';
+        localStorage.setItem(UI_PREF_KEYS.mode, 'director');
+        document.getElementById('mode-map')?.classList.remove('active');
+        document.getElementById('mode-algo')?.classList.remove('active');
+        document.getElementById('mode-director')?.classList.add('active');
+        const dg = document.getElementById('depth-group');
+        if (dg) dg.style.display = 'none';
+        document.getElementById('algo-view-wrap')?.classList.remove('active');
+        document.getElementById('director-view-wrap')?.classList.add('active');
+        renderDirectorDashboard();
+        return;
+      }
+      document.getElementById('mode-director')?.classList.remove('active');
+      document.getElementById('director-view-wrap')?.classList.remove('active');
+      localStorage.setItem(UI_PREF_KEYS.mode, mode === 'algo' ? 'algo' : 'map');
+      _origSetWorkspaceMode(mode);
+    };
+
+    const _origSetAlgoRecallMode = setAlgoRecallMode;
+    setAlgoRecallMode = function (mode) {
+      if (mode === 'nextstep') {
+        algoRecallMode = 'nextstep';
+        ['nextstep', 'walk', 'gate', 'occlude'].forEach(m => {
+          document.getElementById(`arm-${m}`)?.classList.toggle('active', m === 'nextstep');
+        });
+        startCaseTimer(V5State.drillLimitSec);
+        renderActivePathwayV5();
+        return;
+      }
+      document.getElementById('arm-nextstep')?.classList.remove('active');
+      startCaseTimer(V5State.caseLimitSec);
+      _origSetAlgoRecallMode(mode);
+    };
+
+    const _origSelectPathway = selectPathway;
+    selectPathway = function (pathwayId, switchToCanvas = true) {
+      startCaseTimer(algoRecallMode === 'nextstep' ? V5State.drillLimitSec : V5State.caseLimitSec);
+      _origSelectPathway(pathwayId, switchToCanvas);
+    };
+
+    renderActivePathway = renderActivePathwayV5;
+
+    const _origResolvePathwayStep = resolvePathwayStep;
+    resolvePathwayStep = function (pathwayId, st) {
+      const base = _origResolvePathwayStep(pathwayId, st);
+      const ov = userState.pathwayStepOverrides?.[pathwayId]?.[st.id];
+      if (!ov) return base;
+      return {
+        ...base,
+        question: ov.question !== undefined ? ov.question : base.question,
+        whyBest: ov.whyBest !== undefined ? ov.whyBest : base.whyBest,
+        principle: ov.principle !== undefined ? ov.principle : base.principle,
+        isKeyStep: ov.isKeyStep !== undefined ? ov.isKeyStep : base.isKeyStep,
+        options: Array.isArray(ov.options) ? ov.options : base.options
+      };
+    };
+
+    const _origToggleAlgoStepMissed = toggleAlgoStepMissed;
+    toggleAlgoStepMissed = async function (stepId, trapA, trapB) {
+      const pw = getActivePathway();
+      const wasMissed = pw ? getPathwayMissedSet(pw.pathwayId).has(stepId) : false;
+      _origToggleAlgoStepMissed(stepId, trapA, trapB);
+      if (pw && typeof AppStorage?.recordMiss === 'function') {
+        const cid = algoCardId(pw.pathwayId, stepId);
+        if (!wasMissed) {
+          await AppStorage.recordMiss(cid, null, pw.pathwayId);
+        } else {
+          const existing = getCardForAlgoStep(pw.pathwayId, stepId);
+          if (existing) await AppStorage.saveFSRS({ ...existing, activeMiss: false });
+          updateDueBadge();
+        }
+        renderActivePathwayV5();
+      }
+    };
+
+    const _origUndoLastAction = typeof undoLastAction === 'function' ? undoLastAction : null;
+    undoLastAction = function () {
+      if (typeof window.__v5PendingUndo === 'function') {
+        const fn = window.__v5PendingUndo;
+        window.__v5PendingUndo = null;
+        fn();
+        return;
+      }
+      if (_origUndoLastAction) _origUndoLastAction();
+    };
+
+    const _origRenderNodeInfoCard = renderNodeInfoCard;
+    renderNodeInfoCard = function (node) {
+      _origRenderNodeInfoCard(node);
+      if (node && typeof renderNodeFSRSBox === 'function') renderNodeFSRSBox(node, currentSys);
+    };
+
+    const _origToggleRecallMode = toggleRecallMode;
+    toggleRecallMode = function () {
+      _origToggleRecallMode();
+      if (selectedNodeId && nodeDomMap.has(selectedNodeId)) renderNodeFSRSBox(nodeDomMap.get(selectedNodeId).node, currentSys);
+    };
+
+    const _origBuildGraph = buildGraph;
+    buildGraph = function () {
+      _origBuildGraph();
+      if (typeof applyFSRSRingsToSVG === 'function') applyFSRSRingsToSVG();
+    };
+
+    const _origPersistState = persistState;
+    persistState = function () {
+      _origPersistState();
+      if (V5State.dbReady) {
+        const now = Date.now();
+        ALL_SYS_KEYS.forEach(sys => {
+          Object.entries(userState.nodeNotes?.[sys] || {}).forEach(([nid, text]) => {
+            if (text && text.trim()) AppStorage.put('node_notes', { key: `${sys}::${nid}`, sysKey: sys, nodeId: nid, text, updatedAt: now });
+          });
+        });
+      }
+    };
+
+    deleteSelectedCustomNode = async function () {
+      const node = nodeDomMap.get(selectedNodeId)?.node;
+      if (!node || !node.isCustom) return;
+      const relatedLinks = (userState.customLinks[currentSys] || []).filter(l => l.source === node.id || l.target === node.id);
+      const nCard = getCardForNode(currentSys, node.id);
+      await AppStorage.softDelete('node', node.label, node.subject || currentSys, {
+        nodes: [{ ...node, sysKey: currentSys }],
+        links: relatedLinks,
+        fsrsCards: nCard ? [nCard] : []
+      });
+      userState.customNodes[currentSys] = (userState.customNodes[currentSys] || []).filter(n => n.id !== node.id);
+      userState.customLinks[currentSys] = (userState.customLinks[currentSys] || []).filter(l => l.source !== node.id && l.target !== node.id);
+      V5State.nodes = V5State.nodes.filter(n => n.id !== node.id);
+      await AppStorage.del('nodes', node.id);
+      if (nCard) { delete V5State.fsrsCards[nCard.cardId]; await AppStorage.del('fsrs_cards', nCard.cardId); }
+      persistState();
+      selectedNodeId = BASE_SYSTEMS[currentSys].defaultNode;
+      breadcrumbs = [selectedNodeId];
+      renderClusterBar();
+      buildGraph();
+      renderChecklistAndAccordions();
+      selectNode(selectedNodeId, false, false);
+      showToast(`Moved "${node.label}" to 7-day Bin`);
+    };
+
+    deleteCustomPathway = async function (pathwayId) {
+      const pw = (userState.customPathways[currentSys] || []).find(p => p.pathwayId === pathwayId);
+      if (!pw) return;
+      const fsrsForPw = Object.values(V5State.fsrsCards).filter(c =>
+        c.cardId.startsWith(`ALGO::${pathwayId}::`) || c.cardId.startsWith(`${pathwayId}::`)
+      );
+      await AppStorage.softDelete('algorithm', pw.title, pw.subject || currentSys, {
+        algorithms: [{ ...pw, sysKey: currentSys }],
+        fsrsCards: fsrsForPw
+      });
+      userState.customPathways[currentSys] = (userState.customPathways[currentSys] || []).filter(p => p.pathwayId !== pathwayId);
+      V5State.algorithms = V5State.algorithms.filter(p => p.pathwayId !== pathwayId);
+      await AppStorage.del('algorithms', pathwayId);
+      for (const c of fsrsForPw) { delete V5State.fsrsCards[c.cardId]; await AppStorage.del('fsrs_cards', c.cardId); }
+      persistState();
+      if (activePathwayId === pathwayId) activePathwayId = getSysPathways()[0]?.pathwayId || null;
+      updateDueBadge();
+      renderPathwayDirectory();
+      if (workspaceMode === 'algo') renderActivePathwayV5();
+      showToast(`Moved "${pw.title}" to 7-day Bin`);
+    };
+
+    // --- BOOTSTRAP (v5.0 MODULAR) ---
     function bootClinicalWeb() {
-      switchSystem('CVS');
+      const savedSys = localStorage.getItem(UI_PREF_KEYS.sys);
+      const startSys = (savedSys && BASE_SYSTEMS[savedSys]) ? savedSys : 'CVS';
+      const warnSel = document.getElementById('warn-lead-select');
+      if (warnSel) warnSel.value = String(V5State.warnLeadHours);
+      const muteBtn = document.getElementById('audio-mute-btn');
+      if (muteBtn) muteBtn.textContent = V5State.audioMuted ? '🔇' : '🔊';
+      const eyeBtn = document.getElementById('eye-guard-btn');
+      if (eyeBtn) {
+        eyeBtn.classList.toggle('active', V5State.eyeGuardEnabled);
+        eyeBtn.textContent = V5State.eyeGuardEnabled ? '👁️ 20-20-20: ON' : '👁️ 20-20-20: OFF';
+      }
+      switchSystem(startSys);
+      renderTimerPill();
+      hydrateV5FromIDB().then(() => {
+        applyFSRSRingsToSVG();
+        renderPathwayDirectory();
+        if (workspaceMode === 'algo') renderActivePathwayV5();
+        if (workspaceMode === 'director') renderDirectorDashboard();
+      });
     }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', bootClinicalWeb);
