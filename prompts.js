@@ -50,91 +50,36 @@ MANDATORY 10-POINT + AUTO-WIRE PRE-OUTPUT CHECKLIST (verify every node before ou
 9. wireExistingPairs[] wires relevant existing-to-existing pairs (sourceLabel, targetLabel, edgeLabel, isTrap, trapDesc).
 10. indianProtocolNote aligns with MoHFW/NTEP/NACO/ICMR guidelines; output raw valid JSON only.`;
 
-  const AI_ALGO_PROMPT_V5 = `You are an expert INI-CET 2027 Clinical Attending strictly grounded in standard Indian/South Asian textbooks (Harrison 22e, Robbins 11e South Asia, Bailey & Love 28e, Park 28e, DC Dutta 11e) and MoHFW / NTEP / NACO / ICMR guidelines.
-Convert the provided notes into STRICT JSON ONLY (no markdown fences) matching schema "INICET_ALGORITHMS_V5":
-{
-  "schema": "INICET_ALGORITHMS_V5",
-  "batchId": "batch_algos_unique_id",
-  "fileName": "Topic_Algorithms.json",
-  "subject": "Medicine",
-  "algorithms": [
-    {
-      "pathwayId": "ALGO_UNIQUE_ID",
-      "kind": "algorithm",
-      "title": "Algorithm Title",
-      "linkedConditionId": "C_UNIQUE_ID",
-      "redFlags": ["Red flag 1", "Red flag 2"],
-      "steps": [
-        {
-          "id": "s1",
-          "module": "Module 1: Presentation & Initial Workup",
-          "stage": "presentation",
-          "isKeyStep": true,
-          "question": "Senior doctor bedside interrogation prompt?",
-          "prompt": "Current clinical state summary",
-          "options": [
-            {
-              "id": "A",
-              "text": "Optimal next step",
-              "isOptimal": true,
-              "verdict": "RULED IN",
-              "consequence": "",
-              "inicetBuzzwords": "Classic exam vignette buzzwords",
-              "decisiveLabAlgorithm": "Decisive lab/imaging/cutoff",
-              "ruleOutReason": "Why this option is definitively ruled in"
-            },
-            {
-              "id": "B",
-              "text": "Distractor B",
-              "isOptimal": false,
-              "verdict": "RULED OUT",
-              "consequence": "Immediate bedside consequence if chosen",
-              "inicetBuzzwords": "Buzzwords that WOULD favor B",
-              "decisiveLabAlgorithm": "Lab/sign that excludes B here",
-              "ruleOutReason": "Specific reason B is ruled out"
-            },
-            {
-              "id": "C",
-              "text": "Distractor C",
-              "isOptimal": false,
-              "verdict": "RULED OUT",
-              "consequence": "Immediate bedside consequence if chosen",
-              "inicetBuzzwords": "...",
-              "decisiveLabAlgorithm": "...",
-              "ruleOutReason": "..."
-            },
-            {
-              "id": "D",
-              "text": "Distractor D",
-              "isOptimal": false,
-              "verdict": "RULED OUT",
-              "consequence": "Immediate bedside consequence if chosen",
-              "inicetBuzzwords": "...",
-              "decisiveLabAlgorithm": "...",
-              "ruleOutReason": "..."
-            }
-          ],
-          "whyBest": "Why this next decision is best",
-          "principle": "Physical / biochemical / physiological / pharmacological basis",
-          "docPearl": "DOC / INI-CET Pearl + Indian guideline note"
-        }
-      ]
-    }
-  ]
-}
-MANDATORY 12-POINT PRE-OUTPUT CHECKLIST (verify before outputting):
-1. All 6 stages covered: presentation → workup → radiology → differential → manage → prognosis.
-2. Each step has a senior-to-junior bedside question.
-3. Each step has exactly 4 options (A–D).
-4. Every option has verdict ("RULED IN" or "RULED OUT").
-5. Wrong options include a clinical consequence.
-6. Every option specifies inicetBuzzwords.
-7. Every option specifies decisiveLabAlgorithm.
-8. Every option specifies ruleOutReason.
-9. whyBest explains why the optimal decision beats distractors.
-10. principle explains the physical/biochemical/physiological/pharmacological basis.
-11. isKeyStep boolean is marked on high-yield decisive steps.
-12. Stage 6 (prognosis) covers follow-up, prognosis, and remedial actions.`;
+  const AI_ALGO_PROMPT_V5 = `### MASTER PROMPT CHECKLIST — GENERATING INICET_ALGORITHMS_V5 JSON
+
+Generate a complete 6-stage clinical algorithm JSON (schemaType: "INICET_ALGORITHMS_V5") tailored for INI-CET / NEET PG preparation (grounded in Harrison 22e, Robbins 11e South Asia, Bailey & Love 28e, and Indian/WHO guidelines). Strictly obey every rule below:
+
+1. Top-Level & Algorithm Structure:
+   - Include "schemaType": "INICET_ALGORITHMS_V5", "batchId", "fileName", "subject", "checklistAudit", and "algorithms[]".
+   - Group the 6 sequential steps[] ("presentation", "workup", "radiology", "differential", "manage", "prognosis") into 3 logical modules[] ("MOD_1", "MOD_2", "MOD_3") for modular FSRS study.
+   - Include a comprehensive algorithm-level "labTests[]" array covering every relevant diagnostic test in the case. Each object MUST specify:
+     - "testId", "testName", "normalValue"
+     - "principle" (physiological/biochemical basis)
+     - "ifPositiveOrAbnormal" (what diagnosis/stage it directs toward or rules in)
+     - "ifNegativeOrNormal" (what diagnosis it rules out or excludes)
+
+2. Mandatory Fields on EVERY Step (steps[0..5]):
+   - "stemDecode[]": Extract 2-5 decisive clinical keywords/findings from clinicalState, mapping each to "keyword", "mechanism", and "inference".
+   - "feynmanEvolution": Explain the disease state in 3 crisp beats ("title", "normalBaseline", "evolution", "bedsideImpact").
+   - "mimickers[]": Table of 2-4 look-alike differentials at that exact clinical stage ("condition", "keyFeatures", "discriminator").
+   - "verticalIntegration": Link downward to basic sciences ("discipline", "topic", "mechanismLink", "examTrap").
+   - "horizontalIntegration": Link laterally across specialties ("specialty", "crossLink", "bedsideAction").
+   - "options[]" (4 options: A, B, C, D — exactly 1 "RULED IN" and 3 "RULED OUT"): Every option MUST include "id", "text", "isOptimal", "verdict", "consequence", "inicetBuzzwords", "decisiveLabAlgorithm" (exact cutoffs/timings), and "ruleOutReason".
+   - "seniorBreakdown":
+     - "whyBest": Concise clinical rationale.
+     - "interventionToComponent[]": Explicit mapping ("intervention", "targetComponent", "mechanism").
+     - "interventionFeynman": 3-beat explanation ("brokenState", "therapeuticLever", "restoredPhysiology").
+     - "principle", "docPearl" (50/50 INI-CET exam trap), and "trapNodeRef".
+   - "revisionTrajectoryGate": Forward-chaining question ("prompt" + "expectedAnswer") testing physiological trajectory prediction before revealing the next stage.
+   - Also include "isKeyStep" (boolean) and "question" (senior doctor bedside prompt).
+
+3. JSON Hygiene:
+   - Output valid, parseable raw JSON only (no trailing commas, no markdown fences/comments, ASCII-safe math notation).`;
 
   function copyNodePromptV5() {
     if (typeof copyText === 'function') copyText(AI_NODE_PROMPT_V5, '📋 Copied Node Prompt (10-Point Checked)!');
@@ -167,6 +112,7 @@ MANDATORY 12-POINT PRE-OUTPUT CHECKLIST (verify before outputting):
     ['presentation', 'workup', 'radiology', 'differential', 'manage', 'prognosis'].forEach(st => {
       if (!stages.has(st)) missing.push(`stage:${st}`);
     });
+    if (!Array.isArray(algo.labTests) || !algo.labTests.length) missing.push('labTests');
     steps.forEach((s, idx) => {
       const pfx = `s${idx + 1}`;
       if (!s.question) missing.push(`${pfx}.question`);
@@ -178,8 +124,9 @@ MANDATORY 12-POINT PRE-OUTPUT CHECKLIST (verify before outputting):
         if (s.options.some(o => !o.decisiveLabAlgorithm)) missing.push(`${pfx}.decisiveLabAlgorithm`);
         if (s.options.some(o => !o.ruleOutReason)) missing.push(`${pfx}.ruleOutReason`);
       }
-      if (!s.whyBest) missing.push(`${pfx}.whyBest`);
-      if (!s.principle) missing.push(`${pfx}.principle`);
+      const sb = s.seniorBreakdown || {};
+      if (!(sb.whyBest || s.whyBest)) missing.push(`${pfx}.whyBest`);
+      if (!(sb.principle || s.principle)) missing.push(`${pfx}.principle`);
       if (typeof s.isKeyStep !== 'boolean') missing.push(`${pfx}.isKeyStep`);
     });
     return missing;
@@ -192,8 +139,13 @@ MANDATORY 12-POINT PRE-OUTPUT CHECKLIST (verify before outputting):
       const p = JSON.parse(cleaned);
       if (!p || typeof p !== 'object') return { ok: false, error: 'JSON must be an object' };
       const nodes = Array.isArray(p.nodes) ? p.nodes : [];
-      const algorithms = Array.isArray(p.algorithms) ? p.algorithms : [];
-      const stepsCount = algorithms.reduce((s, a) => s + (Array.isArray(a.steps) ? a.steps.length : 0), 0);
+      const rawAlgos = Array.isArray(p.algorithms) ? p.algorithms : [];
+      const algorithms = rawAlgos.map(a =>
+        typeof normalizeAlgorithmV5 === 'function' ? normalizeAlgorithmV5(a) : a
+      );
+      const counts = typeof computeAlgorithmSchemaCounts === 'function'
+        ? computeAlgorithmSchemaCounts(algorithms)
+        : { steps: algorithms.reduce((s, a) => s + (Array.isArray(a.steps) ? a.steps.length : 0), 0), stemDecodes: 0, mimickerTables: 0, bridges: 0, labTests: 0, trajectoryGates: 0 };
 
       let incompleteFields = 0;
       const details = [];
@@ -206,7 +158,7 @@ MANDATORY 12-POINT PRE-OUTPUT CHECKLIST (verify before outputting):
         if (m.length) { incompleteFields += m.length; details.push(`Algo "${a.title || a.pathwayId}": ${m.slice(0, 4).join(', ')}`); }
       });
 
-      return { ok: true, data: p, nodes, algorithms, stepsCount, incompleteFields, details };
+      return { ok: true, data: p, nodes, algorithms, stepsCount: counts.steps, counts, incompleteFields, details };
     } catch (err) {
       return { ok: false, error: err.message };
     }
@@ -284,7 +236,8 @@ MANDATORY 12-POINT PRE-OUTPUT CHECKLIST (verify before outputting):
       if (strip) strip.style.display = 'none';
       return;
     }
-    sum.textContent = `${res.nodes.length} Nodes • ${res.algorithms.length} Algorithms • ${res.stepsCount} Steps`;
+    const c = res.counts || { steps: res.stepsCount, stemDecodes: 0, mimickerTables: 0, bridges: 0, labTests: 0, trajectoryGates: 0 };
+    sum.textContent = `${res.nodes.length} Nodes • ${res.algorithms.length} Algorithms • ${c.steps} Steps • ${c.stemDecodes} Stem Decodes • ${c.mimickerTables} Mimicker Tables • ${c.bridges} Bridges • ${c.labTests} Lab Tests • ${c.trajectoryGates} Trajectory Gates`;
     sum.style.color = '#6ee7b7';
     if (strip) {
       strip.style.display = 'block';
@@ -325,7 +278,7 @@ MANDATORY 12-POINT PRE-OUTPUT CHECKLIST (verify before outputting):
     }
 
     for (const a of res.algorithms) {
-      const algoRec = {
+      const rawAlgo = {
         ...a,
         pathwayId: a.pathwayId || `ALGO_IMP_${now}_${Math.random().toString(36).slice(2, 5)}`,
         kind: a.kind || 'algorithm',
@@ -335,9 +288,13 @@ MANDATORY 12-POINT PRE-OUTPUT CHECKLIST (verify before outputting):
         isCustom: true,
         steps: Array.isArray(a.steps) ? a.steps : []
       };
+      const algoRec = typeof normalizeAlgorithmV5 === 'function' ? normalizeAlgorithmV5(rawAlgo) : rawAlgo;
       if (!userState.customPathways[currentSys]) userState.customPathways[currentSys] = [];
       userState.customPathways[currentSys].push(algoRec);
       await AppStorage.saveAlgorithm(algoRec);
+      if (typeof registerAlgorithmSubCards === 'function') {
+        await registerAlgorithmSubCards(algoRec);
+      }
     }
 
     const wiredCount = autoWireImportedLinks(

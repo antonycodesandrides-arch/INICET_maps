@@ -14,8 +14,14 @@
     2.9898, 0.51655, 0.6621
   ];
 
+  const ALGO_SUB_TYPES = ['decision', 'stem_decode', 'mimickers_bridges', 'labs', 'trajectory'];
+
   function algoCardId(pathwayId, stepId) {
     return `ALGO::${pathwayId}::${stepId}`;
+  }
+
+  function algoSubCardId(pathwayId, stepId, subType) {
+    return `${pathwayId}::${stepId}::${subType}`;
   }
 
   function nodeCardId(sysKey, nodeId) {
@@ -310,18 +316,35 @@
         const meta = V5State.algoMeta[pw.pathwayId] || { cutModules: [] };
         (pw.steps || []).forEach(st => {
           if ((meta.cutModules || []).includes(st.module || 'Core Pathway')) return;
+          const resolvedSt = typeof resolvePathwayStep === 'function' ? resolvePathwayStep(pw.pathwayId, st) : st;
           const c = getCardForAlgoStep(pw.pathwayId, st.id);
           if (c && (c.activeMiss || c.due <= now + warnMs)) {
             queue.push({
               kind: 'algo',
               sysKey: sk,
               pw,
-              step: typeof resolvePathwayStep === 'function' ? resolvePathwayStep(pw.pathwayId, st) : st,
+              step: resolvedSt,
               card: c,
               overdue: now > c.due,
               activeMiss: !!c.activeMiss
             });
           }
+          ALGO_SUB_TYPES.forEach(subType => {
+            const scId = algoSubCardId(pw.pathwayId, st.id, subType);
+            const sc = V5State.fsrsCards[scId];
+            if (sc && (sc.activeMiss || (sc.reps > 0 && sc.due <= now + warnMs))) {
+              queue.push({
+                kind: 'algo_sub',
+                subType,
+                sysKey: sk,
+                pw,
+                step: resolvedSt,
+                card: sc,
+                overdue: now > sc.due,
+                activeMiss: !!sc.activeMiss
+              });
+            }
+          });
         });
       });
 
@@ -423,9 +446,59 @@
     });
   }
 
+  async function registerAlgorithmSubCards(algo) {
+    if (!algo || !algo.pathwayId || !Array.isArray(algo.steps)) return 0;
+    const now = Date.now();
+    const hasLabs = Array.isArray(algo.labTests) && algo.labTests.length > 0;
+    let count = 0;
+    for (const st of algo.steps) {
+      if (!st || !st.id) continue;
+      const toRegister = ['decision'];
+      if ((Array.isArray(st.stemDecode) && st.stemDecode.length) || st.feynmanEvolution) toRegister.push('stem_decode');
+      if ((Array.isArray(st.mimickers) && st.mimickers.length) || st.verticalIntegration || st.horizontalIntegration) toRegister.push('mimickers_bridges');
+      if (hasLabs) toRegister.push('labs');
+      if (st.revisionTrajectoryGate && st.revisionTrajectoryGate.prompt) toRegister.push('trajectory');
+
+      for (const subType of toRegister) {
+        const cid = algoSubCardId(algo.pathwayId, st.id, subType);
+        if (!V5State.fsrsCards[cid]) {
+          const card = { ...createDefaultFSRSCard(cid, now), subType, pathwayId: algo.pathwayId, stepId: st.id };
+          await AppStorage.saveFSRS(card);
+          count++;
+        }
+      }
+    }
+    updateDueBadge();
+    return count;
+  }
+
+  async function gradeSubCardFSRS(pathwayId, stepId, subType, rating) {
+    const cid = algoSubCardId(pathwayId, stepId, subType);
+    const now = Date.now();
+    const existing = V5State.fsrsCards[cid];
+    let updated = scheduleFSRS({ ...(existing || createDefaultFSRSCard(cid, now)), cardId: cid, subType, pathwayId, stepId }, rating, now);
+    if (rating === 1 || rating === 2) {
+      updated.missedCount = (existing?.missedCount || 0) + 1;
+      updated.lastMissedAt = now;
+      updated.activeMiss = true;
+      updated.intervalDays = 0.007;
+      updated.due = now + 600000;
+    } else {
+      updated.activeMiss = false;
+    }
+    await AppStorage.saveFSRS(updated);
+    updateDueBadge();
+    if (typeof workspaceMode !== 'undefined' && workspaceMode === 'algo' && typeof renderActivePathway === 'function') renderActivePathway();
+    const labels = { 1: 'Again', 2: 'Hard', 3: 'Good', 4: 'Easy' };
+    if (typeof showToast === 'function') showToast(`FSRS [${subType}]: ${labels[rating]} → ${formatIntervalShort(updated.intervalDays)}`);
+    return updated;
+  }
+
   // Expose globally
   global.FSRS_W = FSRS_W;
+  global.ALGO_SUB_TYPES = ALGO_SUB_TYPES;
   global.algoCardId = algoCardId;
+  global.algoSubCardId = algoSubCardId;
   global.nodeCardId = nodeCardId;
   global.createDefaultFSRSCard = createDefaultFSRSCard;
   global.scheduleFSRS = scheduleFSRS;
@@ -435,6 +508,8 @@
   global.getNodeFSRSStatus = getNodeFSRSStatus;
   global.getNodeRingColor = getNodeRingColor;
   global.evaluateAlgorithmCompletion = evaluateAlgorithmCompletion;
+  global.registerAlgorithmSubCards = registerAlgorithmSubCards;
+  global.gradeSubCardFSRS = gradeSubCardFSRS;
   global.gradeStepFSRS = gradeStepFSRS;
   global.gradeNodeFSRS = gradeNodeFSRS;
   global.revealNodeForGrading = revealNodeForGrading;

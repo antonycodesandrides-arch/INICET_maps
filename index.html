@@ -1528,6 +1528,46 @@
     }
     .interleave-banner.open { display: flex; }
 
+    /* Teaching vs Revision Toggle, Side-Track Drawers, Feynman 3-Beat & Trajectory Gate */
+    .wt-teach-toggle {
+      display: inline-flex; align-items: center; gap: 2px;
+      background: var(--bg-canvas); padding: 2px; border-radius: 9px;
+      border: 1px solid rgba(99, 102, 241, 0.45);
+    }
+    .wt-teach-btn {
+      padding: 4px 10px; min-height: 28px; border-radius: 7px;
+      font-size: 10.5px; font-weight: 800; color: var(--text-muted);
+      cursor: pointer; touch-action: manipulation;
+    }
+    .wt-teach-btn.active { background: #4f46e5; color: #fff; }
+    .side-track-wrap { margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+    .side-track-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+    .side-pill {
+      padding: 4px 9px; min-height: 28px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 800; color: #cbd5e1;
+      background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border-strong);
+      cursor: pointer; touch-action: manipulation;
+    }
+    .side-pill:hover { border-color: #38bdf8; color: #fff; }
+    .side-pill.active { background: rgba(8, 145, 178, 0.28); border-color: #22d3ee; color: #e0f2fe; }
+    .side-drawer-body {
+      padding: 10px; border-radius: 10px;
+      background: rgba(2, 6, 23, 0.72); border: 1px solid rgba(56, 189, 248, 0.3);
+      font-size: 11.5px; line-height: 1.45;
+    }
+    .feynman-3beat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    @media (max-width: 640px) { .feynman-3beat { grid-template-columns: 1fr; } }
+    .fb-card {
+      padding: 8px 9px; border-radius: 8px;
+      background: rgba(15, 23, 42, 0.88); border: 1px solid var(--border-subtle);
+      font-size: 11.2px; color: var(--text-secondary);
+    }
+    .fb-card strong { display: block; font-size: 9.8px; text-transform: uppercase; letter-spacing: 0.04em; color: #7dd3fc; margin-bottom: 3px; }
+    .trajectory-gate-card {
+      margin-top: 10px; padding: 11px 12px; border-radius: 11px;
+      background: rgba(120, 53, 15, 0.22); border: 1px solid rgba(245, 158, 11, 0.55);
+    }
+
     @media print {
       body, html { background: #fff !important; color: #0f172a !important; height: auto !important; overflow: visible !important; }
       .top-header, .canvas-pane, .side-tabs-header, .side-footer-bar, #panel-pdf, .backdrop, .modal, .app-modal-backdrop, .toast, .eye-overlay, .alert-banner-stack, .timer-exceed-banner, .interleave-banner { display: none !important; }
@@ -1677,6 +1717,10 @@
               <button type="button" id="arm-walk" class="algo-rm-btn active" onclick="setAlgoRecallMode('walk')">🧭 Socratic Walk</button>
               <button type="button" id="arm-gate" class="algo-rm-btn" onclick="setAlgoRecallMode('gate')">🔀 Branch-Gate Drill</button>
               <button type="button" id="arm-occlude" class="algo-rm-btn" onclick="setAlgoRecallMode('occlude')">🙈 Full-Tree Occlusion</button>
+            </div>
+            <div class="wt-teach-toggle" role="tablist" aria-label="Walkthrough Learning Mode">
+              <button type="button" id="wt-mode-teaching" class="wt-teach-btn active" onclick="setWalkthroughTeachMode('teaching')">📘 Primary Teaching</button>
+              <button type="button" id="wt-mode-revision" class="wt-teach-btn" onclick="setWalkthroughTeachMode('revision')">🧠 FSRS Revision (Q→Reveal)</button>
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <span id="algo-progress-pill" class="dryrun-pill">0 / 0 steps</span>

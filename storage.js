@@ -222,11 +222,88 @@
       return put('nodes', node);
     }
 
+    function normalizeAlgorithmV5(algo) {
+      if (!algo || typeof algo !== 'object') return algo;
+      const modules = Array.isArray(algo.modules) ? algo.modules : [];
+      const labTests = Array.isArray(algo.labTests) ? algo.labTests : [];
+      const modMap = {};
+      modules.forEach(m => {
+        if (!m) return;
+        const label = m.title || m.name || m.moduleId || m.id || '';
+        if (m.moduleId) modMap[m.moduleId] = label;
+        if (m.id) modMap[m.id] = label;
+        if (Array.isArray(m.stepIds)) {
+          m.stepIds.forEach(sid => { modMap[`step::${sid}`] = label; });
+        }
+      });
+
+      const steps = (Array.isArray(algo.steps) ? algo.steps : []).map((st, idx) => {
+        if (!st || typeof st !== 'object') return st;
+        const sid = st.id || `s${idx + 1}`;
+        const inferredMod = st.module
+          || (st.moduleId && modMap[st.moduleId])
+          || modMap[`step::${sid}`]
+          || (modules.length ? (modules[Math.min(modules.length - 1, Math.floor(idx / Math.max(1, Math.ceil((algo.steps?.length || 1) / modules.length))))]?.title || 'Core Pathway') : 'Core Pathway');
+        const sb = st.seniorBreakdown && typeof st.seniorBreakdown === 'object'
+          ? {
+              whyBest: st.seniorBreakdown.whyBest || st.whyBest || '',
+              principle: st.seniorBreakdown.principle || st.principle || '',
+              docPearl: st.seniorBreakdown.docPearl || st.docPearl || '',
+              trapNodeRef: st.seniorBreakdown.trapNodeRef || null,
+              interventionToComponent: Array.isArray(st.seniorBreakdown.interventionToComponent) ? st.seniorBreakdown.interventionToComponent : [],
+              interventionFeynman: st.seniorBreakdown.interventionFeynman || null
+            }
+          : null;
+        return {
+          ...st,
+          id: sid,
+          module: inferredMod,
+          stemDecode: Array.isArray(st.stemDecode) ? st.stemDecode : [],
+          feynmanEvolution: st.feynmanEvolution && typeof st.feynmanEvolution === 'object' ? st.feynmanEvolution : null,
+          mimickers: Array.isArray(st.mimickers) ? st.mimickers : [],
+          verticalIntegration: st.verticalIntegration && typeof st.verticalIntegration === 'object' ? st.verticalIntegration : null,
+          horizontalIntegration: st.horizontalIntegration && typeof st.horizontalIntegration === 'object' ? st.horizontalIntegration : null,
+          seniorBreakdown: sb,
+          revisionTrajectoryGate: st.revisionTrajectoryGate && typeof st.revisionTrajectoryGate === 'object' ? st.revisionTrajectoryGate : null
+        };
+      });
+
+      return {
+        ...algo,
+        modules,
+        labTests,
+        steps
+      };
+    }
+
+    function computeAlgorithmSchemaCounts(algorithms = []) {
+      let steps = 0;
+      let stemDecodes = 0;
+      let mimickerTables = 0;
+      let bridges = 0;
+      let labTests = 0;
+      let trajectoryGates = 0;
+      (Array.isArray(algorithms) ? algorithms : []).forEach(a => {
+        if (!a || typeof a !== 'object') return;
+        if (Array.isArray(a.labTests)) labTests += a.labTests.length;
+        (Array.isArray(a.steps) ? a.steps : []).forEach(s => {
+          steps++;
+          if (Array.isArray(s.stemDecode) && s.stemDecode.length) stemDecodes++;
+          if (Array.isArray(s.mimickers) && s.mimickers.length) mimickerTables++;
+          if (s.verticalIntegration) bridges++;
+          if (s.horizontalIntegration) bridges++;
+          if (s.revisionTrajectoryGate && s.revisionTrajectoryGate.prompt) trajectoryGates++;
+        });
+      });
+      return { steps, stemDecodes, mimickerTables, bridges, labTests, trajectoryGates };
+    }
+
     async function saveAlgorithm(algo) {
-      const idx = V5State.algorithms.findIndex(a => a.pathwayId === algo.pathwayId);
-      if (idx >= 0) V5State.algorithms[idx] = algo;
-      else V5State.algorithms.push(algo);
-      return put('algorithms', algo);
+      const normalized = normalizeAlgorithmV5(algo);
+      const idx = V5State.algorithms.findIndex(a => a.pathwayId === normalized.pathwayId);
+      if (idx >= 0) V5State.algorithms[idx] = normalized;
+      else V5State.algorithms.push(normalized);
+      return put('algorithms', normalized);
     }
 
     async function saveFSRS(card) {
@@ -413,11 +490,14 @@
 
     return {
       init, put, del, getAll, clearStore, getKeyPath,
+      normalizeAlgorithmV5, computeAlgorithmSchemaCounts,
       saveBatch, saveNode, saveAlgorithm, saveFSRS, recordMiss,
       logStudyTime, softDelete, restoreTrash, purgeExpiredTrash,
       exportAll, importAll
     };
   })();
+  global.normalizeAlgorithmV5 = AppStorage.normalizeAlgorithmV5;
+  global.computeAlgorithmSchemaCounts = AppStorage.computeAlgorithmSchemaCounts;
 
   function isTrashExpired(item, now = Date.now()) {
     return !item || now >= (item.expiresAt || 0);

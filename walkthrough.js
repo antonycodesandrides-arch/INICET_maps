@@ -218,6 +218,123 @@
       </div>`;
   }
 
+  let walkthroughTeachMode = 'teaching'; // 'teaching' | 'revision'
+  const _activeSideDrawer = {}; // `${pwId}::${stepId}` -> drawerKey | null
+  const _revealedRevDrawers = new Set(); // `${pwId}::${stepId}::${drawerKey}`
+  const _revealedTrajectories = new Set(); // `${pwId}::${stepId}`
+
+  function setWalkthroughTeachMode(mode) {
+    walkthroughTeachMode = mode === 'revision' ? 'revision' : 'teaching';
+    document.getElementById('wt-mode-teaching')?.classList.toggle('active', walkthroughTeachMode === 'teaching');
+    document.getElementById('wt-mode-revision')?.classList.toggle('active', walkthroughTeachMode === 'revision');
+    if (typeof renderActivePathwayV5 === 'function') renderActivePathwayV5();
+  }
+
+  function toggleSideDrawer(pwId, stepId, drawerKey) {
+    const k = `${pwId}::${stepId}`;
+    _activeSideDrawer[k] = _activeSideDrawer[k] === drawerKey ? null : drawerKey;
+    renderActivePathwayV5();
+  }
+
+  function revealRevisionDrawer(pwId, stepId, drawerKey) {
+    _revealedRevDrawers.add(`${pwId}::${stepId}::${drawerKey}`);
+    renderActivePathwayV5();
+  }
+
+  function revealTrajectoryGate(pwId, stepId) {
+    _revealedTrajectories.add(`${pwId}::${stepId}`);
+    renderActivePathwayV5();
+  }
+
+  function renderSubCardFSRSBar(pwId, stepId, subType) {
+    if (typeof scheduleFSRS !== 'function' || typeof algoSubCardId !== 'function') return '';
+    const cid = algoSubCardId(pwId, stepId, subType);
+    const c = (V5State?.fsrsCards && V5State.fsrsCards[cid]) || createDefaultFSRSCard(cid);
+    const p1 = scheduleFSRS(c, 1), p2 = scheduleFSRS(c, 2), p3 = scheduleFSRS(c, 3), p4 = scheduleFSRS(c, 4);
+    return `
+      <div class="fsrs-grade-bar" style="margin-top:8px;">
+        <button type="button" class="fsrs-btn again" onclick="gradeSubCardFSRS('${escapeHTML(pwId)}','${escapeHTML(stepId)}','${subType}',1)">Again<span class="ivl">${formatIntervalShort(p1.intervalDays)}</span></button>
+        <button type="button" class="fsrs-btn hard" onclick="gradeSubCardFSRS('${escapeHTML(pwId)}','${escapeHTML(stepId)}','${subType}',2)">Hard<span class="ivl">${formatIntervalShort(p2.intervalDays)}</span></button>
+        <button type="button" class="fsrs-btn good" onclick="gradeSubCardFSRS('${escapeHTML(pwId)}','${escapeHTML(stepId)}','${subType}',3)">Good<span class="ivl">${formatIntervalShort(p3.intervalDays)}</span></button>
+        <button type="button" class="fsrs-btn easy" onclick="gradeSubCardFSRS('${escapeHTML(pwId)}','${escapeHTML(stepId)}','${subType}',4)">Easy<span class="ivl">${formatIntervalShort(p4.intervalDays)}</span></button>
+      </div>`;
+  }
+
+  function renderSideTrackDrawers(pw, st) {
+    const labTests = Array.isArray(pw.labTests) ? pw.labTests : [];
+    const pills = [];
+    if (Array.isArray(st.stemDecode) && st.stemDecode.length) pills.push({ key: 'stem', label: '🎯 Stem Decode', subType: 'stem_decode' });
+    if (st.feynmanEvolution) pills.push({ key: 'feynman', label: '🧠 Feynman Evolution', subType: 'stem_decode' });
+    if (Array.isArray(st.mimickers) && st.mimickers.length) pills.push({ key: 'mimickers', label: '🎭 Mimickers', subType: 'mimickers_bridges' });
+    if (st.verticalIntegration) pills.push({ key: 'vertical', label: '🧬 Vertical Bridge', subType: 'mimickers_bridges' });
+    if (st.horizontalIntegration) pills.push({ key: 'horizontal', label: '🩺 Horizontal Bridge', subType: 'mimickers_bridges' });
+    if (labTests.length) pills.push({ key: 'labs', label: `🔬 Lab Matrix (${labTests.length})`, subType: 'labs' });
+    if (!pills.length) return '';
+
+    const k = `${pw.pathwayId}::${st.id}`;
+    const activeKey = _activeSideDrawer[k] || null;
+    const isRev = walkthroughTeachMode === 'revision';
+
+    let bodyHtml = '';
+    if (activeKey) {
+      const pInfo = pills.find(p => p.key === activeKey);
+      const isRevHidden = isRev && !_revealedRevDrawers.has(`${pw.pathwayId}::${st.id}::${activeKey}`);
+      if (isRevHidden) {
+        bodyHtml = `
+          <div class="side-drawer-body" style="text-align:center;padding:12px;">
+            <div style="font-size:11.5px;color:#fcd34d;margin-bottom:8px;font-weight:700;">🔒 FSRS Revision Mode — Recall ${escapeHTML(pInfo?.label || '')} before revealing!</div>
+            <button type="button" class="btn btn-primary" style="min-height:38px;" onclick="revealRevisionDrawer('${escapeHTML(pw.pathwayId)}','${escapeHTML(st.id)}','${activeKey}')">👁️ Reveal Answer &amp; Rate FSRS</button>
+          </div>`;
+      } else {
+        let inner = '';
+        if (activeKey === 'stem') {
+          inner = `<table class="diff-matrix-table"><thead><tr><th>Keyword</th><th>Mechanism</th><th>Clinical Inference</th></tr></thead><tbody>${st.stemDecode.map(r => `<tr><td><strong>${escapeHTML(r.keyword || '')}</strong></td><td>${escapeHTML(r.mechanism || '')}</td><td>${escapeHTML(r.inference || '')}</td></tr>`).join('')}</tbody></table>`;
+        } else if (activeKey === 'feynman' && st.feynmanEvolution) {
+          const fe = st.feynmanEvolution;
+          inner = `<div class="feynman-3beat">
+            <div class="fb-card"><strong>1. Normal Baseline</strong>${escapeHTML(fe.normalBaseline || '')}</div>
+            <div class="fb-card"><strong>2. What Broke</strong>${escapeHTML(fe.evolution || '')}</div>
+            <div class="fb-card"><strong>3. Bedside Impact</strong>${escapeHTML(fe.bedsideImpact || '')}</div>
+          </div>`;
+        } else if (activeKey === 'mimickers') {
+          inner = `<table class="diff-matrix-table"><thead><tr><th>Look-Alike</th><th>Key Features</th><th>Discriminator</th></tr></thead><tbody>${st.mimickers.map(m => `<tr><td><strong>${escapeHTML(m.condition || '')}</strong></td><td>${escapeHTML(m.keyFeatures || '')}</td><td>${escapeHTML(m.discriminator || '')}</td></tr>`).join('')}</tbody></table>`;
+        } else if (activeKey === 'vertical' && st.verticalIntegration) {
+          const v = st.verticalIntegration;
+          inner = `<div class="bd-item"><strong>${escapeHTML(v.discipline || 'Basic Science')} • ${escapeHTML(v.topic || '')}</strong><div>${escapeHTML(v.mechanismLink || '')}</div>${v.examTrap ? `<div style="color:#fda4af;margin-top:4px;"><strong>Exam Trap:</strong> ${escapeHTML(v.examTrap)}</div>` : ''}</div>`;
+        } else if (activeKey === 'horizontal' && st.horizontalIntegration) {
+          const h = st.horizontalIntegration;
+          inner = `<div class="bd-item"><strong>${escapeHTML(h.specialty || 'Specialty')}</strong><div>${escapeHTML(h.crossLink || '')}</div>${h.bedsideAction ? `<div style="color:#6ee7b7;margin-top:4px;"><strong>Bedside Action:</strong> ${escapeHTML(h.bedsideAction)}</div>` : ''}</div>`;
+        } else if (activeKey === 'labs') {
+          inner = `<table class="diff-matrix-table"><thead><tr><th>Test</th><th>Normal</th><th>Principle</th><th>If Positive / Abnormal</th><th>If Negative / Normal</th></tr></thead><tbody>${labTests.map(t => `<tr><td><strong>${escapeHTML(t.testName || t.testId || '')}</strong></td><td>${escapeHTML(t.normalValue || '')}</td><td>${escapeHTML(t.principle || '')}</td><td style="color:#6ee7b7;">${escapeHTML(t.ifPositiveOrAbnormal || '')}</td><td style="color:#fda4af;">${escapeHTML(t.ifNegativeOrNormal || '')}</td></tr>`).join('')}</tbody></table>`;
+        }
+        bodyHtml = `<div class="side-drawer-body"><div style="overflow-x:auto;">${inner}</div>${isRev && pInfo ? renderSubCardFSRSBar(pw.pathwayId, st.id, pInfo.subType) : ''}</div>`;
+      }
+    }
+
+    return `
+      <div class="side-track-wrap">
+        <div class="side-track-pills">
+          ${pills.map(p => `<button type="button" class="side-pill ${activeKey === p.key ? 'active' : ''}" onclick="toggleSideDrawer('${escapeHTML(pw.pathwayId)}','${escapeHTML(st.id)}','${p.key}')">${p.label}</button>`).join('')}
+        </div>
+        ${bodyHtml}
+      </div>`;
+  }
+
+  function renderTrajectoryGateCard(pw, st) {
+    const gate = st.revisionTrajectoryGate;
+    if (!gate || !gate.prompt) return '';
+    const revealed = _revealedTrajectories.has(`${pw.pathwayId}::${st.id}`);
+    return `
+      <div class="trajectory-gate-card">
+        <div style="font-size:11px;font-weight:900;color:#fcd34d;text-transform:uppercase;letter-spacing:0.04em;">🔮 Revision Trajectory Gate — Predict Before Next Stage</div>
+        <div style="font-size:12.5px;color:#fff;font-weight:700;margin-top:4px;">${escapeHTML(gate.prompt)}</div>
+        ${revealed
+          ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.5);color:#d1fae5;font-size:12px;"><strong>Expected Trajectory:</strong> ${escapeHTML(gate.expectedAnswer || '')}</div>${renderSubCardFSRSBar(pw.pathwayId, st.id, 'trajectory')}`
+          : `<button type="button" class="btn btn-primary" style="margin-top:8px;min-height:40px;" onclick="revealTrajectoryGate('${escapeHTML(pw.pathwayId)}','${escapeHTML(st.id)}')">👁️ Reveal Trajectory &amp; Grade FSRS</button>`
+        }
+      </div>`;
+  }
+
   async function selectSocraticOption(pathwayId, stepId, optId) {
     V5State.socraticSelected[`${pathwayId}::${stepId}`] = optId;
     const pw = (typeof getSysPathways === 'function' ? getSysPathways() : []).find(p => p.pathwayId === pathwayId);
@@ -391,15 +508,35 @@
             ${selOpt && !selOpt.isOptimal ? `<div class="consequence-banner">⚠️ ${escapeHTML(selOpt.consequence || 'Suboptimal clinical decision — review and retry.')}</div>` : ''}
           ` : '';
 
+          const sb = st.seniorBreakdown || {};
+          const whyBestText = sb.whyBest || st.whyBest || '';
+          const principleText = sb.principle || st.principle || '';
+          const pearlText = sb.docPearl || st.docPearl || '';
+          const trapRef = sb.trapNodeRef || null;
+          const itcList = Array.isArray(sb.interventionToComponent) ? sb.interventionToComponent : [];
+          const iFeynman = sb.interventionFeynman || null;
+
+          const itcHtml = itcList.length
+            ? `<ul style="margin:4px 0 0 16px;padding:0;display:flex;flex-direction:column;gap:3px;">${itcList.map(x => `<li><strong>${escapeHTML(x.intervention || '')}</strong> → <span style="color:#7dd3fc;">${escapeHTML(x.targetComponent || '')}</span>: ${escapeHTML(x.mechanism || '')}</li>`).join('')}</ul>`
+            : '';
+          const iFeynmanHtml = iFeynman
+            ? `<div class="feynman-3beat" style="margin-top:4px;">
+                <div class="fb-card"><strong>Broken State</strong>${escapeHTML(iFeynman.brokenState || '')}</div>
+                <div class="fb-card"><strong>Therapeutic Lever</strong>${escapeHTML(iFeynman.therapeuticLever || '')}</div>
+                <div class="fb-card"><strong>Restored Physiology</strong>${escapeHTML(iFeynman.restoredPhysiology || '')}</div>
+              </div>`
+            : '';
+
           const breakdownHtml = unlockBreakdown ? `
             <details class="breakdown-drawer" ${opts.length ? 'open' : ''}>
               <summary><span>🧠 Senior Doctor's Breakdown &amp; 4-Way Option Matrix</span><span>▾</span></summary>
               <div class="breakdown-body">
-                ${st.whyBest ? `<div class="bd-item"><strong>1. Why This Next Decision Is Best</strong>${escapeHTML(st.whyBest)}</div>` : ''}
-                ${st.principle ? `<div class="bd-item"><strong>2. Principle &amp; Mechanism</strong>${escapeHTML(st.principle)}</div>` : ''}
-                ${opts.length ? `<div class="bd-item"><strong>3. 4-Row INI-CET Option Differentiator Matrix</strong>${renderFourWayMatrix(opts)}</div>` : ''}
-                ${st.docPearl ? `<div class="bd-item"><strong>4. DOC / INI-CET Pearl</strong>${escapeHTML(st.docPearl)}</div>` : ''}
-                ${st.trapPair ? `<button type="button" class="trap-jump-pill" onclick="setWorkspaceMode('map'); highlightTrapPair('${st.trapPair[0]}','${st.trapPair[1]}')">⚡ View 50/50 Trap on Map</button>` : ''}
+                ${whyBestText ? `<div class="bd-item"><strong>1. Why This Decision Is Best</strong>${escapeHTML(whyBestText)}</div>` : ''}
+                ${itcHtml ? `<div class="bd-item"><strong>2. Intervention → Target Component Link</strong>${itcHtml}</div>` : (principleText ? `<div class="bd-item"><strong>2. Principle &amp; Mechanism</strong>${escapeHTML(principleText)}</div>` : '')}
+                ${iFeynmanHtml ? `<div class="bd-item"><strong>3. Intervention Feynman Evolution</strong>${iFeynmanHtml}</div>` : ''}
+                ${opts.length ? `<div class="bd-item"><strong>4. 4-Way INI-CET Option Differentiator Matrix</strong>${renderFourWayMatrix(opts)}</div>` : ''}
+                ${pearlText ? `<div class="bd-item"><strong>5. INI-CET Pearl &amp; 50/50 Trap</strong>${escapeHTML(pearlText)}</div>` : ''}
+                ${st.trapPair ? `<button type="button" class="trap-jump-pill" onclick="setWorkspaceMode('map'); highlightTrapPair('${st.trapPair[0]}','${st.trapPair[1]}')">⚡ View 50/50 Trap on Map</button>` : (trapRef ? `<button type="button" class="trap-jump-pill" onclick="setWorkspaceMode('map'); jumpToNodeAnyCluster('${escapeHTML(trapRef)}')">⚡ View 50/50 Trap Node</button>` : '')}
               </div>
             </details>
             <div class="fsrs-grade-bar">
@@ -408,6 +545,7 @@
               <button type="button" class="fsrs-btn good" onclick="gradeStepFSRS('${escapeHTML(pw.pathwayId)}','${escapeHTML(st.id)}',3)">Good<span class="ivl">${formatIntervalShort(cp3.intervalDays)}</span></button>
               <button type="button" class="fsrs-btn easy" onclick="gradeStepFSRS('${escapeHTML(pw.pathwayId)}','${escapeHTML(st.id)}',4)">Easy<span class="ivl">${formatIntervalShort(cp4.intervalDays)}</span></button>
             </div>
+            ${(walkthroughTeachMode === 'revision' || st.revisionTrajectoryGate) ? renderTrajectoryGateCard(pw, st) : ''}
           ` : '';
 
           const editOptsHtml = opts.length ? opts.map((o, oi) => `
@@ -435,6 +573,25 @@
             </div>` : '';
 
           const isActiveMiss = !!(card.activeMiss && card.missedCount > 0);
+          const prevStep = idx > 0 ? steps[idx - 1] : null;
+          const prevGateLocked = walkthroughTeachMode === 'revision'
+            && prevStep
+            && prevStep.revisionTrajectoryGate
+            && prevStep.revisionTrajectoryGate.prompt
+            && !_revealedTrajectories.has(`${pw.pathwayId}::${prevStep.id}`);
+
+          if (prevGateLocked) {
+            html += `
+              <div class="algo-step-card stage-${escapeHTML(st.stage)}" style="opacity:0.75;border-style:dashed;border-color:rgba(245,158,11,0.5);">
+                <div class="step-top">
+                  <span class="stage-badge ${escapeHTML(st.stage)}">#${idx + 1} · ${escapeHTML(st.stage)}</span>
+                  <span class="comp-badge expiring">🔒 Trajectory Gate Locked</span>
+                </div>
+                <div style="font-size:12px;color:#fde68a;margin-top:4px;">Complete and reveal the <strong>Revision Trajectory Gate</strong> on Step #${idx} before advancing to this stage's vitals/labs.</div>
+              </div>`;
+            return;
+          }
+
           html += `
             <div class="algo-step-card stage-${escapeHTML(st.stage)} ${(isMissed || isActiveMiss) ? 'slip-card' : ''}">
               <div class="step-top">
@@ -450,8 +607,9 @@
               </div>
               ${isEditing ? editFormHtml : `
                 ${st.question ? `<div style="font-size:12.5px;font-weight:800;color:#7dd3fc;margin-bottom:4px;">${escapeHTML(st.question)}</div>` : ''}
-                <div class="step-prompt">${escapeHTML(st.prompt)}</div>
+                <div class="step-prompt">${escapeHTML(st.clinicalState || st.prompt)}</div>
                 ${Array.isArray(st.branches) && st.branches.length > 1 ? `<div class="class-tree-chip">${st.branches.map((b, bi) => `${bi > 0 ? '<span class="class-sep">▸</span>' : ''}<span>${escapeHTML(b)}</span>`).join('')}</div>` : ''}
+                ${renderSideTrackDrawers(pw, st)}
                 ${optionsHtml}
                 ${breakdownHtml}`}
             </div>`;
@@ -523,4 +681,8 @@
   global.toggleCutModule = toggleCutModule;
   global.renderActivePathwayV5 = renderActivePathwayV5;
   global.saveAlgoStepEditV5 = saveAlgoStepEditV5;
+  global.setWalkthroughTeachMode = setWalkthroughTeachMode;
+  global.toggleSideDrawer = toggleSideDrawer;
+  global.revealRevisionDrawer = revealRevisionDrawer;
+  global.revealTrajectoryGate = revealTrajectoryGate;
 })(window);
