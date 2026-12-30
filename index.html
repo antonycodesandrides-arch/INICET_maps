@@ -1707,6 +1707,7 @@
                 <option value="24">Warn: 24h</option>
               </select>
               <button type="button" class="btn" style="min-height:28px;font-size:10.5px;" onclick="openCleanDuplicatesModal()">🧹 Clean Duplicates</button>
+              <button type="button" class="btn" style="min-height:28px;font-size:10.5px;" onclick="if(typeof getActivePathway==='function' && getActivePathway()) downloadAlgorithmJSON(getActivePathway().pathwayId)" title="Download active algorithm as .json">⬇️ Download JSON</button>
               <button type="button" id="algo-jump-node-btn" class="btn btn-primary" style="min-height:28px;font-size:11px;" onclick="jumpFromPathwayToNode()">🕸️ View on Map</button>
             </div>
           </div>
@@ -1880,7 +1881,10 @@
         <div class="pdf-scroll">
           <div class="pdf-head">
             <span class="pdf-title" id="pw-dir-heading">🔀 Algorithms &amp; Classifications — CVS</span>
-            <button type="button" class="btn btn-primary" style="min-height:26px;font-size:10.5px;" onclick="switchSideTab('pdf')">+ Zero-AI Import</button>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button type="button" class="btn" style="min-height:26px;font-size:10.5px;" onclick="downloadAllAlgorithmsJSON()">⬇️ Download All (.json)</button>
+              <button type="button" class="btn btn-primary" style="min-height:26px;font-size:10.5px;" onclick="openAddNodeOrAlgoModal()">+ Upload .JSON</button>
+            </div>
           </div>
           <div id="pw-dir-list" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
@@ -1891,11 +1895,16 @@
         <div class="pdf-scroll">
           <section class="pdf-card" style="border-color:rgba(16,185,129,0.45);">
             <div class="pdf-head">
-              <span class="pdf-title">🔀 Zero-AI Algorithm &amp; Classification Importer</span>
-              <span class="pdf-offline-pill">0 API Calls</span>
+              <span class="pdf-title">🔀 Algorithm &amp; Classification Importer (.json)</span>
+              <span class="pdf-offline-pill">100% Offline</span>
             </div>
+            <label class="pdf-dropzone" onclick="openAddNodeOrAlgoModal();" style="cursor:pointer;">
+              <span class="pdf-dropzone-main">📂 Upload .JSON Algorithm File(s)</span>
+              <span class="pdf-dropzone-sub">Tap to browse Apple Files or drag &amp; drop INICET_ALGORITHMS_V5 .json files</span>
+            </label>
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
               <button type="button" id="sidebar-copy-algo-prompt" class="btn btn-add" style="min-height:28px;font-size:10.5px;" onclick="copyAlgoPromptV5()">📋 Copy Algorithm Prompt (12-Point Checked)</button>
+              <button type="button" class="btn" style="min-height:26px;font-size:10.5px;" onclick="downloadAllAlgorithmsJSON()">⬇️ Download All (.json)</button>
               <button type="button" class="btn" style="min-height:26px;font-size:10.5px;" onclick="copyStrictPathwayTemplate()">📋 Copy Template</button>
               <button type="button" class="btn btn-rose" style="min-height:26px;font-size:10.5px;" onclick="clearStrictPathwayInput()">🧹 Clear</button>
             </div>
@@ -4827,6 +4836,7 @@
             <div class="step-top">
               <span class="stage-badge ${pw.kind === 'classification' ? 'class_tier' : 'investigate'}">${pw.kind === 'classification' ? 'CLASSIFICATION' : 'ALGORITHM'}</span>
               <div style="display:flex;gap:4px;">
+                <button type="button" class="btn" style="min-height:24px;padding:0 7px;font-size:10px;" onclick="downloadAlgorithmJSON('${escapeHTML(pw.pathwayId)}')" title="Download JSON">⬇️ JSON</button>
                 ${pw.isCustom ? `<button type="button" class="icon-btn del" style="min-width:24px;height:24px;" onclick="deleteCustomPathway('${escapeHTML(pw.pathwayId)}')">✕</button>` : ''}
                 <button type="button" class="btn btn-primary" style="min-height:24px;padding:0 8px;font-size:10.5px;" onclick="selectPathway('${escapeHTML(pw.pathwayId)}', true)">Open</button>
               </div>

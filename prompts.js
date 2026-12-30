@@ -79,7 +79,7 @@ Generate a complete 6-stage clinical algorithm JSON (schemaType: "INICET_ALGORIT
    - Also include "isKeyStep" (boolean) and "question" (senior doctor bedside prompt).
 
 3. JSON Hygiene:
-   - Output valid, parseable raw JSON only (no trailing commas, no markdown fences/comments, ASCII-safe math notation).`;
+   - Output valid, parseable raw JSON only (no trailing commas, no markdown fences/comments, ASCII-safe math notation) ready to be saved/downloaded as a .json file and dropped straight into the Algorithm Importer.`;
 
   function copyNodePromptV5() {
     if (typeof copyText === 'function') copyText(AI_NODE_PROMPT_V5, '📋 Copied Node Prompt (10-Point Checked)!');
@@ -164,7 +164,16 @@ Generate a complete 6-stage clinical algorithm JSON (schemaType: "INICET_ALGORIT
     }
   }
 
+  let _queuedAlgoFiles = []; // [{ name, size, text, validation }]
+
+  function formatBytes(bytes = 0) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1048576).toFixed(2)} MB`;
+  }
+
   function openAddNodeOrAlgoModal() {
+    _queuedAlgoFiles = [];
     const subjOpts = INICET_SUBJECTS.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
     AppModal.open({
       title: '+ Add Node / Algorithm (v5.0)',
@@ -184,44 +193,114 @@ Generate a complete 6-stage clinical algorithm JSON (schemaType: "INICET_ALGORIT
         <div class="form-grid">
           <div class="form-group">
             <label>Batch File Name</label>
-            <input id="ai-batch-file" class="form-control" type="text" placeholder="e.g., CVS_Heart_Failure.json" value="Imported_Batch.json" />
+            <input id="ai-batch-file" class="form-control" type="text" placeholder="Auto-filled from uploaded file(s)" value="Imported_Batch.json" />
           </div>
           <div class="form-group">
             <label>Subject (19 INI-CET Subjects)</label>
             <select id="ai-batch-subj" class="form-control">${subjOpts}</select>
           </div>
         </div>
-        <div class="form-group">
-          <label>Paste JSON Batch (Direct Import — Zero Auto-Blocking / Zero Auto-Deduplication)</label>
-          <textarea id="ai-json-input" class="form-control" rows="8" placeholder='{"schema":"INICET_ALGORITHMS_V5","batchId":"b1","nodes":[],"algorithms":[...]}' oninput="previewAIJSONBatch()"></textarea>
-        </div>
+
+        <label id="algo-json-dropzone" class="pdf-dropzone" for="algo-json-file-input"
+          ondragover="event.preventDefault(); this.style.borderColor='#38bdf8';"
+          ondragleave="this.style.borderColor='';"
+          ondrop="event.preventDefault(); this.style.borderColor=''; handleAlgoFilesDrop(event);">
+          <span class="pdf-dropzone-main">📂 Upload .JSON Algorithm / Node File(s)</span>
+          <span class="pdf-dropzone-sub">Tap to browse Apple Files / drag &amp; drop one or multiple .json files (iPadOS Safari safe)</span>
+          <input id="algo-json-file-input" type="file" accept=".json,application/json" multiple style="display:none;" onchange="handleAlgoFilesSelected(this.files)" />
+        </label>
+
+        <div id="algo-file-list" style="display:none;flex-direction:column;gap:5px;"></div>
+        <span id="ai-json-summary" class="dryrun-pill">Select .json file(s) above to preview schema counts</span>
         <div id="ai-audit-strip" class="audit-strip" style="display:none;"></div>
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <span id="ai-json-summary" class="dryrun-pill">Paste JSON or upload file below</span>
-          <label class="btn" style="min-height:40px;cursor:pointer;">
-            📂 Upload JSON File
-            <input type="file" accept=".json,application/json" style="display:none;" onchange="loadAIJSONFile(event)" />
-          </label>
-        </div>
+
+        <details style="margin-top:4px;border:1px solid var(--border-subtle);border-radius:10px;padding:8px 10px;background:rgba(2,6,23,0.45);">
+          <summary style="cursor:pointer;font-size:11.5px;font-weight:700;color:var(--text-muted);">Paste raw JSON instead (optional fallback)</summary>
+          <div class="form-group" style="margin-top:8px;">
+            <textarea id="ai-json-input" class="form-control" rows="6" placeholder='{"schemaType":"INICET_ALGORITHMS_V5","batchId":"b1","algorithms":[...]}' oninput="previewAIJSONBatch()"></textarea>
+          </div>
+        </details>
       `,
       actions: [
         { label: 'Cancel', onClick: () => AppModal.close() },
-        { label: '✓ Import Batch Directly', cls: 'btn-emerald', onClick: () => commitAIJSONBatch() }
+        { label: '✓ Import', cls: 'btn-emerald', onClick: () => commitAIJSONBatch() }
       ]
     });
   }
 
+  function handleAlgoFilesDrop(ev) {
+    const files = ev.dataTransfer?.files;
+    if (files && files.length) handleAlgoFilesSelected(files);
+  }
+
+  async function handleAlgoFilesSelected(fileList) {
+    const files = Array.from(fileList || []).filter(f => f && (f.name.endsWith('.json') || f.type === 'application/json' || !f.type));
+    if (!files.length) {
+      if (typeof showToast === 'function') showToast('Please choose valid .json file(s).');
+      return;
+    }
+    _queuedAlgoFiles = [];
+    for (const f of files) {
+      let text = '';
+      try { text = await f.text(); } catch (e) { text = ''; }
+      const validation = typeof validateAlgorithmJSONText === 'function'
+        ? validateAlgorithmJSONText(text, f.name)
+        : parseAIJSONPayload(text);
+      _queuedAlgoFiles.push({ name: f.name, size: f.size || text.length, text, validation });
+    }
+    const fnInput = document.getElementById('ai-batch-file');
+    if (fnInput) fnInput.value = files.map(f => f.name).join(', ');
+    previewQueuedAlgoFiles();
+  }
+
+  function previewQueuedAlgoFiles() {
+    const listEl = document.getElementById('algo-file-list');
+    const sum = document.getElementById('ai-json-summary');
+    const strip = document.getElementById('ai-audit-strip');
+    if (!_queuedAlgoFiles.length) return;
+
+    let totalNodes = 0, totalAlgos = 0, totalSteps = 0, totalStem = 0, totalMim = 0, totalBr = 0, totalLabs = 0, totalGates = 0;
+    const errors = [];
+    const rows = _queuedAlgoFiles.map(qf => {
+      const v = qf.validation;
+      if (!v || !v.ok) {
+        errors.push(`${qf.name}: ${v?.error || 'Invalid JSON'}`);
+        return `<div class="storage-item-row" style="border-color:rgba(244,63,94,0.5);"><span style="color:#fda4af;font-size:11.5px;font-weight:800;">✕ ${escapeHTML(qf.name)} (${formatBytes(qf.size)})</span><span style="font-size:11px;color:#fda4af;">${escapeHTML(v?.error || 'Error')}</span></div>`;
+      }
+      totalNodes += (v.nodes?.length || 0);
+      totalAlgos += (v.algorithms?.length || 0);
+      const c = v.counts || {};
+      totalSteps += (c.steps || 0);
+      totalStem += (c.stemDecodes || 0);
+      totalMim += (c.mimickerTables || 0);
+      totalBr += (c.bridges || 0);
+      totalLabs += (c.labTests || 0);
+      totalGates += (c.trajectoryGates || 0);
+      return `<div class="storage-item-row"><span style="color:#e2e8f0;font-size:11.5px;font-weight:800;">✓ ${escapeHTML(qf.name)} <span style="color:var(--text-muted);font-weight:600;">(${formatBytes(qf.size)})</span></span><span style="font-size:10.5px;color:#6ee7b7;">${v.algorithms?.length || 0} algos • ${c.steps || 0} steps</span></div>`;
+    }).join('');
+
+    if (listEl) {
+      listEl.style.display = 'flex';
+      listEl.innerHTML = rows;
+    }
+    if (sum) {
+      sum.textContent = `${totalAlgos} Algorithms • ${totalNodes} Nodes • ${totalSteps} Steps • ${totalStem} Stem Decodes • ${totalMim} Mimicker Tables • ${totalBr} Bridges • ${totalLabs} Lab Tests • ${totalGates} Trajectory Gates`;
+      sum.style.color = errors.length ? '#fde68a' : '#6ee7b7';
+    }
+    if (strip) {
+      strip.style.display = 'block';
+      if (errors.length) {
+        strip.className = 'audit-strip warn';
+        strip.innerHTML = `⚠️ <strong>${errors.length} file error(s):</strong> ${escapeHTML(errors.join(' • '))}`;
+      } else {
+        strip.className = 'audit-strip pass';
+        strip.textContent = `✓ ${_queuedAlgoFiles.length} file(s) validated (${totalAlgos} algorithms ready to import).`;
+      }
+    }
+  }
+
   function loadAIJSONFile(e) {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const fn = document.getElementById('ai-batch-file');
-    if (fn) fn.value = f.name;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const ta = document.getElementById('ai-json-input');
-      if (ta) { ta.value = ev.target.result; previewAIJSONBatch(); }
-    };
-    reader.readAsText(f);
+    if (e?.target?.files?.length) handleAlgoFilesSelected(e.target.files);
   }
 
   function previewAIJSONBatch() {
@@ -252,57 +331,80 @@ Generate a complete 6-stage clinical algorithm JSON (schemaType: "INICET_ALGORIT
   }
 
   async function commitAIJSONBatch() {
-    const raw = document.getElementById('ai-json-input')?.value || '';
-    const res = parseAIJSONPayload(raw);
-    if (!res.ok) { showToast(`Import failed: ${res.error}`); return; }
-    const now = Date.now();
-    const batchId = res.data.batchId || `batch_${now}_${Math.random().toString(36).slice(2, 6)}`;
-    const fileName = document.getElementById('ai-batch-file')?.value.trim() || res.data.fileName || `${batchId}.json`;
-    const subject = document.getElementById('ai-batch-subj')?.value || res.data.subject || currentSys;
-
-    await AppStorage.saveBatch({ batchId, fileName, subject, importedAt: now });
-
-    for (const n of res.nodes) {
-      const nodeRec = {
-        ...n,
-        id: n.id || `C_IMP_${now}_${Math.random().toString(36).slice(2, 5)}`,
-        type: n.type || 'condition',
-        sysKey: currentSys,
-        subject,
-        batchId,
-        isCustom: true
-      };
-      if (!userState.customNodes[currentSys]) userState.customNodes[currentSys] = [];
-      userState.customNodes[currentSys].push(nodeRec);
-      await AppStorage.saveNode(nodeRec);
-    }
-
-    for (const a of res.algorithms) {
-      const rawAlgo = {
-        ...a,
-        pathwayId: a.pathwayId || `ALGO_IMP_${now}_${Math.random().toString(36).slice(2, 5)}`,
-        kind: a.kind || 'algorithm',
-        sysKey: currentSys,
-        subject,
-        batchId,
-        isCustom: true,
-        steps: Array.isArray(a.steps) ? a.steps : []
-      };
-      const algoRec = typeof normalizeAlgorithmV5 === 'function' ? normalizeAlgorithmV5(rawAlgo) : rawAlgo;
-      if (!userState.customPathways[currentSys]) userState.customPathways[currentSys] = [];
-      userState.customPathways[currentSys].push(algoRec);
-      await AppStorage.saveAlgorithm(algoRec);
-      if (typeof registerAlgorithmSubCards === 'function') {
-        await registerAlgorithmSubCards(algoRec);
+    const payloads = [];
+    if (_queuedAlgoFiles.length) {
+      const validFiles = _queuedAlgoFiles.filter(f => f.validation && f.validation.ok);
+      if (!validFiles.length) {
+        showToast('Import failed: no valid .json files selected.');
+        return;
       }
+      validFiles.forEach(f => payloads.push({ res: f.validation, fileName: f.name }));
+    } else {
+      const raw = document.getElementById('ai-json-input')?.value || '';
+      const res = parseAIJSONPayload(raw);
+      if (!res.ok) { showToast(`Import failed: ${res.error}`); return; }
+      const fn = document.getElementById('ai-batch-file')?.value.trim() || res.data.fileName || '';
+      payloads.push({ res, fileName: fn });
     }
 
-    const wiredCount = autoWireImportedLinks(
-      userState.customNodes[currentSys].slice(-res.nodes.length),
-      Array.isArray(res.data.wireExistingPairs) ? res.data.wireExistingPairs : [],
-      currentSys
-    );
+    const now = Date.now();
+    const subjectDefault = document.getElementById('ai-batch-subj')?.value || currentSys;
+    let totalNodes = 0, totalAlgos = 0, totalWired = 0;
 
+    for (const { res, fileName: fName } of payloads) {
+      const batchId = res.data.batchId || `batch_${now}_${Math.random().toString(36).slice(2, 6)}`;
+      const fileName = fName || res.data.fileName || `${batchId}.json`;
+      const subject = res.data.subject || subjectDefault;
+
+      await AppStorage.saveBatch({ batchId, fileName, subject, importedAt: now });
+
+      const addedNodes = [];
+      for (const n of (res.nodes || [])) {
+        const nodeRec = {
+          ...n,
+          id: n.id || `C_IMP_${now}_${Math.random().toString(36).slice(2, 5)}`,
+          type: n.type || 'condition',
+          sysKey: currentSys,
+          subject,
+          batchId,
+          isCustom: true
+        };
+        if (!userState.customNodes[currentSys]) userState.customNodes[currentSys] = [];
+        userState.customNodes[currentSys].push(nodeRec);
+        addedNodes.push(nodeRec);
+        await AppStorage.saveNode(nodeRec);
+        totalNodes++;
+      }
+
+      for (const a of (res.algorithms || [])) {
+        const rawAlgo = {
+          ...a,
+          pathwayId: a.pathwayId || `ALGO_IMP_${now}_${Math.random().toString(36).slice(2, 5)}`,
+          kind: a.kind || 'algorithm',
+          sysKey: currentSys,
+          subject,
+          batchId,
+          isCustom: true,
+          steps: Array.isArray(a.steps) ? a.steps : []
+        };
+        const algoRec = typeof normalizeAlgorithmV5 === 'function' ? normalizeAlgorithmV5(rawAlgo) : rawAlgo;
+        if (!userState.customPathways[currentSys]) userState.customPathways[currentSys] = [];
+        userState.customPathways[currentSys].push(algoRec);
+        await AppStorage.saveAlgorithm(algoRec);
+        if (typeof registerAlgorithmSubCards === 'function') {
+          await registerAlgorithmSubCards(algoRec);
+        }
+        totalAlgos++;
+      }
+
+      totalWired += autoWireImportedLinks(
+        addedNodes,
+        Array.isArray(res.data.wireExistingPairs) ? res.data.wireExistingPairs : [],
+        currentSys
+      );
+    }
+
+    _queuedAlgoFiles = [];
     persistState();
     if (typeof buildGraph === 'function') buildGraph();
     if (typeof renderChecklistAndAccordions === 'function') renderChecklistAndAccordions();
@@ -310,7 +412,7 @@ Generate a complete 6-stage clinical algorithm JSON (schemaType: "INICET_ALGORIT
     if (workspaceMode === 'algo' && typeof renderActivePathway === 'function') renderActivePathway();
     if (workspaceMode === 'director' && typeof renderDirectorDashboard === 'function') renderDirectorDashboard();
     AppModal.close();
-    showToast(`Imported ${res.nodes.length} Nodes • ${res.algorithms.length} Algorithms • ${wiredCount} Auto-Wired Links`);
+    showToast(`Imported ${totalAlgos} Algorithms • ${totalNodes} Nodes • ${totalWired} Auto-Wired Links`);
   }
 
   function findNodeIdByLabelOrId(ref, sysKey = currentSys) {
@@ -665,6 +767,9 @@ Generate a complete 6-stage clinical algorithm JSON (schemaType: "INICET_ALGORIT
   global.auditAlgo12Point = auditAlgo12Point;
   global.parseAIJSONPayload = parseAIJSONPayload;
   global.openAddNodeOrAlgoModal = openAddNodeOrAlgoModal;
+  global.handleAlgoFilesDrop = handleAlgoFilesDrop;
+  global.handleAlgoFilesSelected = handleAlgoFilesSelected;
+  global.previewQueuedAlgoFiles = previewQueuedAlgoFiles;
   global.loadAIJSONFile = loadAIJSONFile;
   global.previewAIJSONBatch = previewAIJSONBatch;
   global.commitAIJSONBatch = commitAIJSONBatch;

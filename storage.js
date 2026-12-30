@@ -499,6 +499,104 @@
   global.normalizeAlgorithmV5 = AppStorage.normalizeAlgorithmV5;
   global.computeAlgorithmSchemaCounts = AppStorage.computeAlgorithmSchemaCounts;
 
+  function validateAlgorithmJSONText(rawText, fileName = 'algorithm.json') {
+    if (!rawText || !String(rawText).trim()) {
+      return { ok: false, fileName, error: 'File is empty.' };
+    }
+    const cleaned = String(rawText).trim().replace(/^```json\s*/i, '').replace(/```$/, '');
+    let parsed;
+    try {
+      parsed = JSON.parse(cleaned);
+    } catch (err) {
+      return { ok: false, fileName, error: `Malformed JSON: ${err.message}` };
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, fileName, error: 'Root JSON must be an object containing algorithms[].' };
+    }
+    const schemaTag = parsed.schemaType || parsed.schema || '';
+    if (schemaTag && schemaTag !== 'INICET_ALGORITHMS_V5' && schemaTag !== 'INICET_NODES_V5') {
+      return { ok: false, fileName, error: `Invalid schemaType "${schemaTag}". Expected "INICET_ALGORITHMS_V5".` };
+    }
+    const rawAlgos = Array.isArray(parsed.algorithms) ? parsed.algorithms : [];
+    const nodes = Array.isArray(parsed.nodes) ? parsed.nodes : [];
+    if (!rawAlgos.length && !nodes.length) {
+      return { ok: false, fileName, error: 'No algorithms[] or nodes[] found in file.' };
+    }
+    const algorithms = rawAlgos.map(a => normalizeAlgorithmV5(a));
+    const counts = computeAlgorithmSchemaCounts(algorithms);
+    return {
+      ok: true,
+      fileName,
+      schemaType: schemaTag || (algorithms.length ? 'INICET_ALGORITHMS_V5' : 'INICET_NODES_V5'),
+      data: parsed,
+      nodes,
+      algorithms,
+      counts
+    };
+  }
+
+  function downloadJSONBlob(payload, filename = 'inicet_export.json') {
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function downloadAlgorithmJSON(pathwayId) {
+    const list = typeof getSysPathways === 'function' ? getSysPathways() : (V5State.algorithms || []);
+    const pw = list.find(p => p.pathwayId === pathwayId);
+    if (!pw) {
+      if (typeof showToast === 'function') showToast('Algorithm not found.');
+      return;
+    }
+    const safeName = String(pw.title || pathwayId).replace(/[^a-z0-9_-]+/gi, '_').slice(0, 48);
+    const payload = {
+      schemaType: 'INICET_ALGORITHMS_V5',
+      batchId: pw.batchId || `export_${Date.now()}`,
+      fileName: `${safeName}.json`,
+      subject: pw.subject || (typeof currentSys !== 'undefined' ? currentSys : 'Medicine'),
+      exportedAt: new Date().toISOString(),
+      algorithms: [normalizeAlgorithmV5(pw)]
+    };
+    downloadJSONBlob(payload, `${safeName}.json`);
+    if (typeof showToast === 'function') showToast(`Downloaded ${safeName}.json`);
+  }
+
+  function downloadAllAlgorithmsJSON() {
+    const sysList = typeof ALL_SYS_KEYS !== 'undefined' ? ALL_SYS_KEYS : ['CVS', 'RS', 'CNS', 'GI', 'RENAL'];
+    const allAlgos = [];
+    const seen = new Set();
+    sysList.forEach(sk => {
+      const list = typeof getSysPathways === 'function' ? getSysPathways(sk) : [];
+      list.forEach(pw => {
+        if (pw && pw.pathwayId && !seen.has(pw.pathwayId)) {
+          seen.add(pw.pathwayId);
+          allAlgos.push({ ...normalizeAlgorithmV5(pw), sysKey: pw.sysKey || sk });
+        }
+      });
+    });
+    const payload = {
+      schemaType: 'INICET_ALGORITHMS_V5',
+      batchId: `all_algorithms_${Date.now()}`,
+      fileName: 'inicet_all_algorithms_v5.json',
+      exportedAt: new Date().toISOString(),
+      totalAlgorithms: allAlgos.length,
+      algorithms: allAlgos
+    };
+    downloadJSONBlob(payload, 'inicet_all_algorithms_v5.json');
+    if (typeof showToast === 'function') showToast(`Downloaded ${allAlgos.length} algorithms (.json)`);
+  }
+
+  global.validateAlgorithmJSONText = validateAlgorithmJSONText;
+  global.downloadJSONBlob = downloadJSONBlob;
+  global.downloadAlgorithmJSON = downloadAlgorithmJSON;
+  global.downloadAllAlgorithmsJSON = downloadAllAlgorithmsJSON;
+
   function isTrashExpired(item, now = Date.now()) {
     return !item || now >= (item.expiresAt || 0);
   }
