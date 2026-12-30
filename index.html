@@ -1283,17 +1283,32 @@
       background: rgba(16, 185, 129, 0.2); border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7;
     }
 
+    /* Floating Alert Banner Stack (below .top-header z:35? sits at z:65 above all canvas overlays) */
+    .alert-banner-stack {
+      position: fixed; top: 56px; left: 50%; transform: translateX(-50%);
+      z-index: 65; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      width: auto; max-width: 94vw;
+    }
+
     /* Timer Exceed Non-Blocking Banner */
     .timer-exceed-banner {
-      position: fixed; top: 54px; left: 50%; transform: translateX(-50%) translateY(-130%);
-      z-index: 90; padding: 9px 16px; border-radius: 12px;
+      pointer-events: auto;
+      padding: 9px 14px; border-radius: 12px;
       background: rgba(136, 19, 55, 0.96); border: 1px solid #fb7185;
       color: #ffe4e6; font-size: 12.5px; font-weight: 800;
       box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
-      display: flex; align-items: center; gap: 10px;
-      transition: transform 0.25s ease; backdrop-filter: blur(8px);
+      display: none; align-items: center; gap: 10px; flex-wrap: wrap;
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     }
-    .timer-exceed-banner.open { transform: translateX(-50%) translateY(0); }
+    .timer-exceed-banner.open { display: flex; }
+
+    .dismiss-btn, .view-plan-btn {
+      min-height: 32px; padding: 0 12px;
+      touch-action: manipulation; cursor: pointer;
+      border-radius: 8px; font-size: 11px; font-weight: 800;
+      pointer-events: auto;
+    }
 
     /* 20-20-20 Eye Protection Full-Screen Freeze Overlay */
     .eye-overlay {
@@ -1503,17 +1518,19 @@
     .audit-strip.pass { background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.55); color: #6ee7b7; }
     .audit-strip.warn { background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.55); color: #fde68a; }
     .interleave-banner {
-      position: fixed; top: 96px; left: 50%; transform: translateX(-50%) translateY(-160%);
-      z-index: 88; padding: 8px 14px; border-radius: 11px;
+      pointer-events: auto;
+      padding: 9px 14px; border-radius: 12px;
       background: rgba(120, 53, 15, 0.96); border: 1px solid #f59e0b;
       color: #fef3c7; font-size: 12px; font-weight: 800;
-      display: flex; align-items: center; gap: 10px; transition: transform 0.25s ease;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+      display: none; align-items: center; gap: 10px; flex-wrap: wrap;
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     }
-    .interleave-banner.open { transform: translateX(-50%) translateY(0); }
+    .interleave-banner.open { display: flex; }
 
     @media print {
       body, html { background: #fff !important; color: #0f172a !important; height: auto !important; overflow: visible !important; }
-      .top-header, .canvas-pane, .side-tabs-header, .side-footer-bar, #panel-pdf, .backdrop, .modal, .app-modal-backdrop, .toast, .eye-overlay, .timer-exceed-banner { display: none !important; }
+      .top-header, .canvas-pane, .side-tabs-header, .side-footer-bar, #panel-pdf, .backdrop, .modal, .app-modal-backdrop, .toast, .eye-overlay, .alert-banner-stack, .timer-exceed-banner, .interleave-banner { display: none !important; }
       .workspace { display: block !important; overflow: visible !important; }
       .side-column { display: block !important; width: 100% !important; max-width: 100% !important; border: none !important; background: #fff !important; overflow: visible !important; }
       .notes-scroll { overflow: visible !important; }
@@ -2048,17 +2065,20 @@
     </div>
   </div>
 
-  <!-- v5.0 Non-Blocking Timer Exceed Alert Banner -->
-  <div id="timer-exceed-banner" class="timer-exceed-banner" role="status" aria-live="polite">
-    <span id="timer-exceed-text">⏰ Time Limit Exceeded (+00:00) — Commit your next step</span>
-    <button type="button" class="btn" style="min-height:30px;font-size:11px;" onclick="dismissTimerExceedBanner()">Dismiss</button>
-  </div>
+  <!-- v5.0 Floating Alert Banner Stack -->
+  <div id="alert-banner-stack" class="alert-banner-stack">
+    <!-- Non-Blocking Timer Exceed Alert Banner -->
+    <div id="timer-exceed-banner" class="timer-exceed-banner" role="status" aria-live="polite" style="display:none;">
+      <span id="timer-exceed-text">⏰ Time Limit Exceeded</span>
+      <button type="button" class="btn dismiss-btn" onclick="dismissTimeAlert()">Dismiss</button>
+    </div>
 
-  <!-- v5.0 Circadian Interleave Ratio Banner -->
-  <div id="interleave-banner" class="interleave-banner" role="status" aria-live="polite">
-    <span id="interleave-text">⚖️ Block ratio shift suggested — switch mode to stay balanced</span>
-    <button type="button" class="btn btn-primary" style="min-height:28px;font-size:10.5px;" onclick="setWorkspaceMode('director'); document.getElementById('interleave-banner').classList.remove('open');">View Plan</button>
-    <button type="button" class="btn" style="min-height:28px;font-size:10.5px;" onclick="document.getElementById('interleave-banner').classList.remove('open')">Dismiss</button>
+    <!-- Circadian Interleave Ratio Banner -->
+    <div id="interleave-banner" class="interleave-banner" role="status" aria-live="polite" style="display:none;">
+      <span id="interleave-text">⚖️ Block ratio shift suggested — switch mode to stay balanced</span>
+      <button type="button" class="btn btn-primary view-plan-btn" onclick="handleViewPlanClick()">View Plan</button>
+      <button type="button" class="btn dismiss-btn" onclick="dismissRatioAlert()">Dismiss</button>
+    </div>
   </div>
 
   <!-- v5.0 20-20-20 Eye Protection Freeze Overlay -->
@@ -5357,16 +5377,36 @@
 
     let caseSeconds = 0;
     let caseTargetSeconds = V5State.caseLimitSec;
+    let activeCaseId = null;
+    let caseAlertDismissed = false;
+    let blockRatioAlertDismissed = {}; // keyed by `${dateKey}::${block.id}`
     let caseExceedNotified = false;
     let unflushedLogSeconds = 0;
     let eyeActiveSeconds = 0;
     let eyeBreakActive = false;
     let eyeBreakRemaining = 20;
     let eyeBreakInterval = null;
-    let interleaveNotified = false;
     let audioCtx = null;
 
-    function isCaseTimerExceeded(elapsed, target) { return elapsed > target; }
+    function isCaseTimerExceeded(elapsed, target) {
+      return target > 0 && elapsed > target;
+    }
+    function getCurrentBlockKey() {
+      const b = getCurrentCircadianBlock();
+      const dk = typeof todayDateKey === 'function' ? todayDateKey() : 'today';
+      return `${dk}::${b.id}`;
+    }
+    function getCurrentBlockSeconds() {
+      const b = getCurrentCircadianBlock();
+      const dk = typeof todayDateKey === 'function' ? todayDateKey() : '';
+      const logs = (V5State?.studyLogs || []).filter(l => l.dateKey === dk && l.block === b.name);
+      let algoSecs = 0, nodeSecs = 0;
+      logs.forEach(l => {
+        if (l.mode === 'algo' || l.mode === 'nextstep') algoSecs += (l.secondsSpent || 0);
+        else nodeSecs += (l.secondsSpent || 0);
+      });
+      return { algoSecs, nodeSecs, totalSecs: algoSecs + nodeSecs };
+    }
     function formatMMSS(sec) {
       const s = Math.max(0, Math.floor(sec));
       return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -5391,47 +5431,89 @@
       const btn = document.getElementById('audio-mute-btn');
       if (btn) btn.textContent = V5State.audioMuted ? '🔇' : '🔊';
     }
-    function startCaseTimer(limitSec = V5State.caseLimitSec) {
+    function startCaseTimer(limitSec = V5State.caseLimitSec, caseId = null) {
+      activeCaseId = caseId || (typeof activePathwayId !== 'undefined' && activePathwayId) || `case_${Date.now()}`;
       caseSeconds = 0;
-      caseTargetSeconds = limitSec;
+      caseTargetSeconds = Math.max(0, Number(limitSec) || 0);
       caseExceedNotified = false;
-      dismissTimerExceedBanner();
+      caseAlertDismissed = false;
+      const bannerEl = document.getElementById('timer-exceed-banner');
+      if (bannerEl) {
+        bannerEl.classList.remove('open');
+        bannerEl.style.display = 'none';
+      }
       renderTimerPill();
     }
-    function dismissTimerExceedBanner() {
-      document.getElementById('timer-exceed-banner')?.classList.remove('open');
+    function dismissTimeAlert() {
+      caseAlertDismissed = true;
+      const bannerEl = document.getElementById('timer-exceed-banner');
+      if (bannerEl) {
+        bannerEl.classList.remove('open');
+        bannerEl.style.display = 'none';
+      }
+    }
+    function dismissTimerExceedBanner() { dismissTimeAlert(); }
+    function dismissRatioAlert() {
+      const key = getCurrentBlockKey();
+      blockRatioAlertDismissed[key] = true;
+      const bannerEl = document.getElementById('interleave-banner');
+      if (bannerEl) {
+        bannerEl.classList.remove('open');
+        bannerEl.style.display = 'none';
+      }
+    }
+    function handleViewPlanClick() {
+      dismissRatioAlert();
+      if (typeof openWhatToDoNextTab === 'function') openWhatToDoNextTab();
+      else setWorkspaceMode('director');
     }
     function renderTimerPill() {
       const block = getCurrentCircadianBlock();
       const summary = getTodayStudySummary();
+      const blockStats = getCurrentBlockSeconds();
+      const blockKey = getCurrentBlockKey();
       const algoMin = Math.floor(summary.algoSecs / 60);
       const nodeMin = Math.floor(summary.nodeSecs / 60);
       const el = document.getElementById('timer-display');
       const pill = document.getElementById('timer-pill');
       if (el) el.textContent = `${block.icon} ${block.name} ${algoMin}m Algo / ${nodeMin}m Node | ⏱️ Case ${formatMMSS(caseSeconds)} / ${formatMMSS(caseTargetSeconds)}`;
 
-      const exceeded = isCaseTimerExceeded(caseSeconds, caseTargetSeconds);
-      if (pill) pill.classList.toggle('exceeded', exceeded);
-      if (exceeded) {
+      // Strict Case Timer Guard: only trigger when a case/drill is actively running, target > 0, strictly elapsed > target, and not dismissed
+      const exceeded = activeCaseId !== null && caseTargetSeconds > 0 && isCaseTimerExceeded(caseSeconds, caseTargetSeconds);
+      if (pill) pill.classList.toggle('exceeded', exceeded && !caseAlertDismissed);
+      const timeBanner = document.getElementById('timer-exceed-banner');
+      if (exceeded && !caseAlertDismissed) {
         const txt = document.getElementById('timer-exceed-text');
         if (txt) txt.textContent = `⏰ Target Time Exceeded (+${formatMMSS(caseSeconds - caseTargetSeconds)}) — Commit your next step`;
+        if (timeBanner) {
+          timeBanner.classList.add('open');
+          timeBanner.style.display = 'flex';
+        }
         if (!caseExceedNotified) {
           caseExceedNotified = true;
-          document.getElementById('timer-exceed-banner')?.classList.add('open');
           playSoftChime(440, 0.35);
         }
+      } else if (timeBanner) {
+        timeBanner.classList.remove('open');
+        timeBanner.style.display = 'none';
       }
 
-      // Soft circadian interleave suggestion once per block if one mode > target + 25% after 10 min
-      if (summary.totalSecs >= 600 && !interleaveNotified) {
-        const actualAlgo = summary.algoSecs / summary.totalSecs;
+      // Strict Circadian Ratio Guard: >= 300s logged in CURRENT circadian block AND not dismissed for this block window
+      const ratioBanner = document.getElementById('interleave-banner');
+      if (blockStats.totalSecs >= 300 && !blockRatioAlertDismissed[blockKey]) {
+        const actualAlgo = blockStats.algoSecs / blockStats.totalSecs;
         if (Math.abs(actualAlgo - block.algoRatio) > 0.25) {
-          interleaveNotified = true;
           const it = document.getElementById('interleave-text');
           const sug = actualAlgo > block.algoRatio ? 'Map Active Recall Nodes' : 'Clinical Algorithms';
           if (it) it.textContent = `⚖️ ${block.name} balance shift: switch briefly to ${sug} (${Math.round(block.algoRatio * 100)}/${Math.round(block.nodeRatio * 100)} target)`;
-          document.getElementById('interleave-banner')?.classList.add('open');
+          if (ratioBanner) {
+            ratioBanner.classList.add('open');
+            ratioBanner.style.display = 'flex';
+          }
         }
+      } else if (ratioBanner && blockRatioAlertDismissed[blockKey]) {
+        ratioBanner.classList.remove('open');
+        ratioBanner.style.display = 'none';
       }
     }
 

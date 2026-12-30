@@ -170,7 +170,7 @@
           </div>
         </div>
 
-        <div class="fsrs-timeline-card" style="padding:16px;">
+        <div id="director-top5-queue" class="fsrs-timeline-card" style="padding:16px;">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
             <strong style="font-size:13.5px;color:#fcd34d;">Top-5 Ranked Action Queue</strong>
             <span style="font-size:10.5px;color:var(--text-muted);">FSRS 40% • PYT 30% • Unfinished/Lapse 20% • Ratio 10%</span>
@@ -179,6 +179,17 @@
         </div>
       </div>
     `;
+  }
+
+  function openWhatToDoNextTab() {
+    if (typeof setWorkspaceMode === 'function') setWorkspaceMode('director');
+    else renderDirectorDashboard();
+    setTimeout(() => {
+      const q = document.getElementById('director-top5-queue');
+      if (q && typeof q.scrollIntoView === 'function') {
+        q.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 60);
   }
 
   // --- 4-ROW INI-CET OPTION DIFFERENTIATOR MATRIX ---
@@ -504,6 +515,7 @@
   global.openDirectorItem = openDirectorItem;
   global.startSmartMixedSession = startSmartMixedSession;
   global.renderDirectorDashboard = renderDirectorDashboard;
+  global.openWhatToDoNextTab = openWhatToDoNextTab;
   global.renderFourWayMatrix = renderFourWayMatrix;
   global.selectSocraticOption = selectSocraticOption;
   global.toggleNextStepDiff = toggleNextStepDiff;
