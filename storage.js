@@ -9,7 +9,7 @@
   'use strict';
 
   const IDB_NAME = 'inicet_master_db_v5';
-  const IDB_VERSION = 1;
+  const IDB_VERSION = 2;
   const V5_STORES = [
     'batches',
     'nodes',
@@ -18,7 +18,8 @@
     'overrides',
     'node_notes',
     'study_logs',
-    'trash_bin'
+    'trash_bin',
+    'stemlab_items'
   ];
 
   const INICET_SUBJECTS = [
@@ -74,7 +75,8 @@
     batches: [],
     nodes: [],
     algorithms: [],
-    fsrsCards: {},        // key: ALGO::algId::stepId OR NODE::sys::nodeId
+    stemlabItems: [],
+    fsrsCards: {},        // key: ALGO::algId::stepId OR NODE::sys::nodeId OR StemLab flat id
     studyLogs: [],        // { logId, dateKey, block, subject, mode, targetId, secondsSpent }
     trashBin: [],
     algoMeta: {},         // key: pathwayId -> { firstCompleted, degraded, cutModules: [] }
@@ -488,10 +490,18 @@
       return true;
     }
 
+    async function saveStemLabItem(item) {
+      if (!item || !item.id) return item;
+      const idx = V5State.stemlabItems.findIndex(x => x.id === item.id);
+      if (idx >= 0) V5State.stemlabItems[idx] = item;
+      else V5State.stemlabItems.push(item);
+      return put('stemlab_items', item);
+    }
+
     return {
       init, put, del, getAll, clearStore, getKeyPath,
       normalizeAlgorithmV5, computeAlgorithmSchemaCounts,
-      saveBatch, saveNode, saveAlgorithm, saveFSRS, recordMiss,
+      saveBatch, saveNode, saveAlgorithm, saveStemLabItem, saveFSRS, recordMiss,
       logStudyTime, softDelete, restoreTrash, purgeExpiredTrash,
       exportAll, importAll
     };
@@ -752,6 +762,28 @@
       }
     }
 
+    // Non-destructive hydration of window.BUILTIN_STEMLAB_V1 (batch objects or flat question objects)
+    const rawStemLab = Array.isArray(global.BUILTIN_STEMLAB_V1) ? global.BUILTIN_STEMLAB_V1 : [];
+    for (const entry of rawStemLab) {
+      if (!entry || typeof entry !== 'object') continue;
+      const list = Array.isArray(entry.questions)
+        ? entry.questions.map(q => ({
+            ...q,
+            subject: q.subject || entry.subject || '',
+            topic: q.topic || entry.topic || '',
+            sourceTag: q.sourceTag || entry.sourceTag || '',
+            schema: q.schema || entry.schema || 'INICET_QBANK_DECODER_V1'
+          }))
+        : [entry];
+      for (const q of list) {
+        if (!q || !q.id) continue;
+        if (!V5State.stemlabItems.some(x => x.id === q.id)) {
+          await AppStorage.saveStemLabItem(q);
+          changed = true;
+        }
+      }
+    }
+
     if (changed && typeof persistState === 'function') persistState();
     return changed;
   }
@@ -763,6 +795,7 @@
     V5State.batches = await AppStorage.getAll('batches');
     V5State.nodes = await AppStorage.getAll('nodes');
     V5State.algorithms = await AppStorage.getAll('algorithms');
+    V5State.stemlabItems = await AppStorage.getAll('stemlab_items');
     V5State.studyLogs = await AppStorage.getAll('study_logs');
     const cards = await AppStorage.getAll('fsrs_cards');
     V5State.fsrsCards = {};

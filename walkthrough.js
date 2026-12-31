@@ -85,6 +85,28 @@
       });
     });
 
+    // StemLab due / missed cards
+    (Array.isArray(V5State?.stemlabItems) ? V5State.stemlabItems : []).forEach(it => {
+      const c = V5State.fsrsCards?.[it.id];
+      const isDue = !c || !c.reps || c.activeMiss || c.due <= now + warnMs;
+      if (!isDue) return;
+      const subjW = (it.subject && typeof DEFAULT_SUBJECT_PRIORITY !== 'undefined' && DEFAULT_SUBJECT_PRIORITY[it.subject]) || 0.88;
+      let fsrsUrg = !c || !c.reps ? 0.55 : (c.activeMiss ? 1.14 : (now > c.due ? 1.0 : 0.86));
+      let unfinishedScore = !c || !c.reps ? 0.75 : (c.activeMiss || now > c.due ? 1.0 : 0.35);
+      let badge = c?.activeMiss ? '🚨 Missed StemLab — Re-Verify' : (c?.reps && now > c.due ? '⏰ Overdue StemLab' : '🔎 StemLab Due');
+      const total = (fsrsUrg * 0.40) + (subjW * 0.30) + (unfinishedScore * 0.20) + 0.06;
+      candidates.push({
+        kind: 'stemlab',
+        sysKey: it.subject || 'StemLab',
+        id: it.id,
+        title: `Q${it.qNumber || '?'} · ${(it.stem || '').slice(0, 62)}${(it.stem || '').length > 62 ? '…' : ''}`,
+        badge,
+        activeMiss: !!(c && c.activeMiss),
+        score: Number((total * 100).toFixed(1)),
+        meta: `StemLab • ${it.subject || 'QBank'}${it.topic ? ` · ${it.topic}` : ''}`
+      });
+    });
+
     return candidates.sort((a, b) => {
       if (a.activeMiss !== b.activeMiss) return a.activeMiss ? -1 : 1;
       return b.score - a.score;
@@ -92,6 +114,11 @@
   }
 
   function openDirectorItem(kind, sysKey, id) {
+    if (kind === 'stemlab') {
+      if (typeof setWorkspaceMode === 'function') setWorkspaceMode('stemlab');
+      if (typeof selectStemLabItem === 'function') selectStemLabItem(id);
+      return;
+    }
     if (typeof switchSystem === 'function' && sysKey !== currentSys) switchSystem(sysKey);
     if (kind === 'algo') {
       if (typeof selectPathway === 'function') selectPathway(id, true);

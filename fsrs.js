@@ -364,6 +364,21 @@
       });
     });
 
+    // StemLab atomic cards (keyed by flat id)
+    (Array.isArray(V5State?.stemlabItems) ? V5State.stemlabItems : []).forEach(it => {
+      const c = V5State.fsrsCards?.[it.id];
+      if (!c || !c.reps || c.activeMiss || c.due <= now + warnMs) {
+        queue.push({
+          kind: 'stemlab',
+          sysKey: it.subject || 'StemLab',
+          item: it,
+          card: c || createDefaultFSRSCard(it.id, 0),
+          overdue: !!(c && c.reps && now > c.due),
+          activeMiss: !!(c && c.activeMiss)
+        });
+      }
+    });
+
     // Elevate active missed items straight to the top of Due FSRS (N)
     return queue.sort((a, b) => {
       if (a.activeMiss !== b.activeMiss) return a.activeMiss ? -1 : 1;
