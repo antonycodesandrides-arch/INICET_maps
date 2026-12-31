@@ -1620,7 +1620,7 @@
         <span class="recall-dot"></span>
         <span id="recall-label">Active Recall</span>
       </button>
-      <button id="add-primary-btn" class="btn btn-add" onclick="openAddNodeOrAlgoModal('json')">+ Add Node / Algorithm</button>
+      <button id="add-primary-btn" class="btn btn-add" onclick="openAddNodeModal('create')">+ Add Node / Wire</button>
       <button id="trash-bin-btn" class="btn" onclick="openTrashBinModal()" title="7-Day Recycle Bin">🗑️ Bin (0)</button>
       <button class="btn" onclick="openStorageManagerModal()" title="Storage, Backup & Duplicate Cleaner">💾 Storage</button>
       <button class="btn btn-rose" onclick="openTrapsModal()">50/50 Traps</button>
@@ -1744,7 +1744,7 @@
         <div class="side-tabs">
           <button id="stab-notes" class="side-tab active" onclick="switchSideTab('notes')">📋 Notes</button>
           <button id="stab-algo" class="side-tab" onclick="switchSideTab('algo')">🔀 Pathways</button>
-          <button id="stab-pdf" class="side-tab" onclick="switchSideTab('pdf')">📄 Import</button>
+          <button id="stab-pdf" class="side-tab" onclick="switchSideTab('pdf')">📋 Prompts</button>
         </div>
         <button id="mobile-expand-btn" class="icon-btn mobile-expand-btn" onclick="toggleMobileExpand()">⤢</button>
       </div>
@@ -1883,118 +1883,35 @@
             <span class="pdf-title" id="pw-dir-heading">🔀 Algorithms &amp; Classifications — CVS</span>
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
               <button type="button" class="btn" style="min-height:26px;font-size:10.5px;" onclick="downloadAllAlgorithmsJSON()">⬇️ Download All (.json)</button>
-              <button type="button" class="btn btn-primary" style="min-height:26px;font-size:10.5px;" onclick="openAddNodeOrAlgoModal()">+ Upload .JSON</button>
             </div>
           </div>
           <div id="pw-dir-list" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
       </div>
 
-      <!-- ==================== TAB 3: ZERO-AI IMPORTER (ALGO / CLASS / PDF NODES) ==================== -->
+      <!-- ==================== TAB 3: CODE-BANK PROMPTS & TOOLS ==================== -->
       <div id="panel-pdf" class="tab-panel">
         <div class="pdf-scroll">
-          <section class="pdf-card" style="border-color:rgba(16,185,129,0.45);">
+          <section class="pdf-card" style="border-color:rgba(99,102,241,0.45);">
             <div class="pdf-head">
-              <span class="pdf-title">🔀 Algorithm &amp; Classification Importer (.json)</span>
-              <span class="pdf-offline-pill">100% Offline</span>
+              <span class="pdf-title">📋 AI Schema Prompt Copiers (v5.0)</span>
+              <span class="pdf-offline-pill">Direct Code Banks</span>
             </div>
-            <label class="pdf-dropzone" onclick="openAddNodeOrAlgoModal();" style="cursor:pointer;">
-              <span class="pdf-dropzone-main">📂 Upload .JSON Algorithm File(s)</span>
-              <span class="pdf-dropzone-sub">Tap to browse Apple Files or drag &amp; drop INICET_ALGORITHMS_V5 .json files</span>
-            </label>
-            <div style="display:flex;gap:5px;flex-wrap:wrap;">
-              <button type="button" id="sidebar-copy-algo-prompt" class="btn btn-add" style="min-height:28px;font-size:10.5px;" onclick="copyAlgoPromptV5()">📋 Copy Algorithm Prompt (12-Point Checked)</button>
-              <button type="button" class="btn" style="min-height:26px;font-size:10.5px;" onclick="downloadAllAlgorithmsJSON()">⬇️ Download All (.json)</button>
-              <button type="button" class="btn" style="min-height:26px;font-size:10.5px;" onclick="copyStrictPathwayTemplate()">📋 Copy Template</button>
-              <button type="button" class="btn btn-rose" style="min-height:26px;font-size:10.5px;" onclick="clearStrictPathwayInput()">🧹 Clear</button>
-            </div>
-            <div id="strict-pw-template" class="strict-template-box">[ALGO] Acute Chest Pain | LINK: C_STEMI | REDFLAGS: SBP &lt;90; Arm BP gap &gt;20 mmHg
-- STEP: s1 | triage | ECG &lt;10 min + Bilateral Arm BP | GATE: Inter-arm SBP gap &gt;20 mmHg? | YES: s2 | NO: s3
-- STEP: s2 | trap | Suspect Aortic Dissection — IV Esmolol 1st | DOC: Avoid thrombolysis (FATAL)
-- STEP: s3 | manage | Convex ST↑ → Primary PCI &lt;90 min | DOC: Aspirin + Ticagrelor
-
----
-[CLASS] Aortic Dissection Classification | LINK: C_DISSECT | CONTRAST: Type A = Surgery vs Type B = IV Esmolol
-• CLASS: Stanford &gt; Type A (Ascending) &gt; Emergent Surgery | DOC: Involves ascending aorta
-• CLASS: Stanford &gt; Type B (Descending) &gt; Medical Control | DOC: IV Esmolol + Nitroprusside</div>
-            <textarea id="strict-pw-input" class="pdf-raw-box" style="min-height:110px;" placeholder="Paste one or more [ALGO] or [CLASS] blocks (separated by ---)..." oninput="updateStrictPathwayDryRun()"></textarea>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-              <span id="strict-pw-dryrun" class="dryrun-pill">Ready (0 blocks)</span>
-              <button type="button" class="btn btn-emerald" style="min-height:28px;font-size:11px;" onclick="commitStrictPathways()">✓ Validate &amp; Add Pathways</button>
+            <p class="pdf-note">Paste generated entries directly into <code>nodes_bank.js</code> or <code>algorithms_bank.js</code>. Both files load offline before <code>storage.js</code>.</p>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <button type="button" id="sidebar-copy-node-prompt" class="btn btn-primary" style="width:100%;min-height:38px;font-size:11.5px;" onclick="copyNodePromptV5()">📋 Copy Node Prompt (10-Point + Auto-Wire)</button>
+              <button type="button" id="sidebar-copy-algo-prompt" class="btn btn-add" style="width:100%;min-height:38px;font-size:11.5px;" onclick="copyAlgoPromptV5()">📋 Copy Algorithm Prompt (12-Point Checked)</button>
             </div>
           </section>
           <section class="pdf-card">
             <div class="pdf-head">
-              <span class="pdf-title">📄 PDF Node Generator</span>
-              <span class="pdf-offline-pill">100% Offline • No API Key</span>
+              <span class="pdf-title">🛠️ Bank &amp; Backup Utilities</span>
             </div>
-            <button type="button" id="sidebar-copy-node-prompt" class="btn btn-primary" style="width:100%;min-height:32px;font-size:11px;" onclick="copyNodePromptV5()">📋 Copy Node Prompt (10-Point + Auto-Wire)</button>
-            <label id="pdf-dropzone" class="pdf-dropzone" for="pdf-file-input">
-              <span class="pdf-dropzone-main">Upload PDF, TXT, or MD</span>
-              <span class="pdf-dropzone-sub">Extracts text locally in your browser &amp; drafts a graph node</span>
-              <input id="pdf-file-input" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" style="display:none;" onchange="handlePDFFileInput(event)" />
-            </label>
-            <div id="pdf-status" class="pdf-status"></div>
-            <div class="form-group">
-              <label for="pdf-raw-text">Extracted / Pasted Source Text</label>
-              <textarea id="pdf-raw-text" class="pdf-raw-box" placeholder="Upload a text-based PDF above, or paste notes/snippets from any PDF here..."></textarea>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn" style="flex:1;min-height:34px;font-size:11px;" onclick="downloadAllAlgorithmsJSON()">⬇️ Download All (.json)</button>
+              <button type="button" class="btn" style="flex:1;min-height:34px;font-size:11px;" onclick="openCleanDuplicatesModal()">🧹 Clean Duplicates</button>
+              <button type="button" class="btn" style="flex:1;min-height:34px;font-size:11px;" onclick="openBackupModal()">💾 Backup / Restore</button>
             </div>
-            <button type="button" class="btn btn-primary" style="width:100%;" onclick="parseTextToNodePreview()">Extract &amp; Preview Node</button>
-            <p class="pdf-note">Works locally with zero API keys or internet. If a PDF is a scanned image with no embedded text layer, paste its text above.</p>
-          </section>
-
-          <section id="pdf-preview" class="pdf-preview">
-            <div class="pdf-head">
-              <span class="pdf-title">Review Extracted Node</span>
-              <button type="button" class="icon-btn" style="min-width:22px;height:22px;" onclick="clearPDFPreview()">✕</button>
-            </div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="pn-type">Node Type</label>
-                <select id="pn-type" class="form-control">
-                  <option value="condition">Condition (Cyan Square)</option>
-                  <option value="symptom">Symptom (Amber Circle)</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="pn-cluster">Cluster</label>
-                <input id="pn-cluster" class="form-control" list="pn-cluster-list" />
-                <datalist id="pn-cluster-list"></datalist>
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="pn-label">Node Title</label>
-              <input id="pn-label" class="form-control" type="text" placeholder="e.g., Atrial Myxoma" />
-            </div>
-            <div class="form-group">
-              <label for="pn-connector">4-Word BTR Connector</label>
-              <input id="pn-connector" class="form-control" type="text" placeholder="Short memory hook" />
-            </div>
-            <div class="form-group">
-              <label for="pn-chain">Causal Chain (A → B → C)</label>
-              <input id="pn-chain" class="form-control" type="text" />
-            </div>
-            <div class="form-group">
-              <label for="pn-pearl">High-Yield Pearl</label>
-              <textarea id="pn-pearl" class="form-control" rows="3"></textarea>
-            </div>
-            <div class="form-group">
-              <label for="pn-patho">🔬 Pathology (Stain / Hallmark)</label>
-              <input id="pn-patho" class="form-control" type="text" placeholder="Optional PATHO: line" />
-            </div>
-            <div class="form-group">
-              <label for="pn-micro">🦠 Microbiology (Bug / Test)</label>
-              <input id="pn-micro" class="form-control" type="text" placeholder="Optional MICRO: line" />
-            </div>
-            <div class="form-group">
-              <label for="pn-pharm">💊 Pharmacology (DOC / Contraindication)</label>
-              <input id="pn-pharm" class="form-control" type="text" placeholder="Optional PHARM: line" />
-            </div>
-            <div class="form-group">
-              <label>Auto-Matched Links (Uncheck to omit)</label>
-              <div id="pn-links" class="pdf-links-list"></div>
-            </div>
-            <button type="button" class="btn btn-emerald" style="width:100%;" onclick="commitPDFNode()">+ Add Node to Graph</button>
           </section>
         </div>
       </div>
@@ -3693,389 +3610,6 @@
       showToast('Connected nodes on graph!');
     }
 
-    // =========================================================================
-    // 8. TAB 2: 100% OFFLINE PDF TEXT EXTRACTOR & NODE GENERATOR (NO API KEY)
-    // =========================================================================
-    let lastPDFFileName = '';
-
-    function setPDFStatus(msg, isOk = false) {
-      const el = document.getElementById('pdf-status');
-      if (!el) return;
-      el.textContent = msg;
-      el.className = 'pdf-status visible' + (isOk ? ' ok' : '');
-    }
-
-    function decodePDFLiteral(str) {
-      return str
-        .replace(/\\([()\\])/g, '$1')
-        .replace(/\\n/g, '\n')
-        .replace(/\\r/g, '\n')
-        .replace(/\\t/g, ' ')
-        .replace(/\\([0-7]{1,3})/g, (_, oct) => String.fromCharCode(parseInt(oct, 8)));
-    }
-
-    function extractTextFromContentStream(streamText) {
-      const parts = [];
-      const btBlocks = streamText.match(/BT[\s\S]*?ET/g) || [streamText];
-      for (const blk of btBlocks) {
-        // Tj string literals
-        const tjRe = /\(([^\\()]*(?:\\.[^()]*)*)\)\s*Tj/g;
-        let m;
-        while ((m = tjRe.exec(blk)) !== null) {
-          parts.push(decodePDFLiteral(m[1]));
-        }
-        // TJ arrays of strings/kernings
-        const tjArrRe = /\[([\s\S]*?)\]\s*TJ/g;
-        while ((m = tjArrRe.exec(blk)) !== null) {
-          const inner = m[1];
-          const strRe = /\(([^\\()]*(?:\\.[^()]*)*)\)/g;
-          let s, line = '';
-          while ((s = strRe.exec(inner)) !== null) {
-            line += decodePDFLiteral(s[1]);
-          }
-          if (line.trim()) parts.push(line);
-        }
-        parts.push('\n');
-      }
-      return parts.join(' ').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
-    }
-
-    async function inflateBytes(u8, format) {
-      if (typeof DecompressionStream === 'undefined') return null;
-      try {
-        const ds = new DecompressionStream(format);
-        const writer = ds.writable.getWriter();
-        writer.write(u8);
-        writer.close();
-        const buf = await new Response(ds.readable).arrayBuffer();
-        return new Uint8Array(buf);
-      } catch (e) {
-        return null;
-      }
-    }
-
-    async function extractTextFromPDFBuffer(arrayBuffer) {
-      const bytes = new Uint8Array(arrayBuffer);
-      const latin1 = new TextDecoder('latin1').decode(bytes);
-      const chunks = [];
-      let streamCount = 0;
-
-      // Scan PDF stream ... endstream blocks
-      let pos = 0;
-      while (pos < latin1.length) {
-        const sIdx = latin1.indexOf('stream', pos);
-        if (sIdx === -1) break;
-        const dictStart = Math.max(0, sIdx - 320);
-        const dict = latin1.slice(dictStart, sIdx);
-        let dataStart = sIdx + 6;
-        if (latin1[dataStart] === '\r' && latin1[dataStart + 1] === '\n') dataStart += 2;
-        else if (latin1[dataStart] === '\n' || latin1[dataStart] === '\r') dataStart += 1;
-
-        const eIdx = latin1.indexOf('endstream', dataStart);
-        if (eIdx === -1) break;
-        let dataEnd = eIdx;
-        if (latin1[dataEnd - 1] === '\n') dataEnd--;
-        if (latin1[dataEnd - 1] === '\r') dataEnd--;
-
-        pos = eIdx + 9;
-        streamCount++;
-
-        let raw = null;
-        if (/\/FlateDecode\b/.test(dict)) {
-          const slice = bytes.slice(dataStart, dataEnd);
-          const inflated = (await inflateBytes(slice, 'deflate')) || (await inflateBytes(slice, 'deflate-raw'));
-          if (inflated) raw = new TextDecoder('latin1').decode(inflated);
-        } else {
-          raw = latin1.slice(dataStart, dataEnd);
-        }
-
-        if (raw && (raw.includes('Tj') || raw.includes('TJ') || raw.includes('BT'))) {
-          const txt = extractTextFromContentStream(raw);
-          if (txt && /[A-Za-z]{2,}/.test(txt)) chunks.push(txt);
-        }
-      }
-
-      // Fallback: raw uncompressed literal text if no stream matched
-      if (!chunks.length) {
-        const fallback = extractTextFromContentStream(latin1);
-        if (fallback && /[A-Za-z]{3,}/.test(fallback)) chunks.push(fallback);
-      }
-
-      const combined = chunks.join('\n')
-        .replace(/[^\x09\x0A\x20-\x7E→↔≤≥±µαβ]/g, ' ')
-        .replace(/[ \t]{2,}/g, ' ')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim();
-
-      return { text: combined, streamCount };
-    }
-
-    async function handlePDFFileInput(e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      await processUploadedFile(file);
-      e.target.value = '';
-    }
-
-    async function processUploadedFile(file) {
-      lastPDFFileName = file.name.replace(/\.(pdf|txt|md)$/i, '').replace(/[_-]+/g, ' ').trim();
-      setPDFStatus(`Reading "${file.name}" locally...`, false);
-
-      try {
-        let extracted = '';
-        if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
-          const buf = await file.arrayBuffer();
-          const res = await extractTextFromPDFBuffer(buf);
-          extracted = res.text;
-          if (!extracted || extracted.length < 15) {
-            document.getElementById('pdf-raw-text').value = '';
-            setPDFStatus(`No embedded text found in "${file.name}" (${res.streamCount} streams). It may be a scanned/image PDF — paste the text manually below.`);
-            return;
-          }
-          setPDFStatus(`Extracted ${extracted.length} chars locally from "${file.name}" (no API key used). Review & click Extract.`, true);
-        } else {
-          extracted = (await file.text()).trim();
-          setPDFStatus(`Loaded ${extracted.length} chars from "${file.name}".`, true);
-        }
-
-        document.getElementById('pdf-raw-text').value = extracted.slice(0, 12000);
-        parseTextToNodePreview();
-      } catch (err) {
-        setPDFStatus(`Could not parse "${file.name}". Paste text manually below.`);
-      }
-    }
-
-    function stripLinePrefix(line) {
-      return String(line || '')
-        .replace(/^\s*(?:#+\s*|[-*•]\s+|\d+[.)]\s+)/, '')
-        .trim();
-    }
-
-    function guessNodeType(text, titleText = '') {
-      const lowerTitle = String(titleText || '').toLowerCase();
-      const lowerBody = String(text || '').toLowerCase();
-      const symWords = ['pain', 'dyspnea', 'syncope', 'murmur', 'fever', 'cough', 'tremor', 'ptosis', 'headache', 'sign', 'rub', 'crackles', 'wheeze', 'hemoptysis', 'diplopia', 'paralysis', 'rigidity', 'hyponatremia', 'lesion', 'edema', 'palpitation'];
-      const condWords = ['syndrome', 'disease', 'stenosis', 'infarct', 'meningitis', 'hematoma', 'tuberculosis', 'fibrosis', 'embolism', 'pneumothorax', 'pericarditis', 'endocarditis', 'dissection', 'myxoma', 'tumor', 'asthma', 'abscess', 'sarcoidosis', 'silicosis', 'stroke', 'encephalitis', 'myasthenia'];
-      let sScore = 0, cScore = 0;
-      symWords.forEach(w => {
-        if (lowerTitle.includes(w)) sScore += 3;
-        if (lowerBody.includes(w)) sScore += 1;
-      });
-      condWords.forEach(w => {
-        if (lowerTitle.includes(w)) cScore += 3;
-        if (lowerBody.includes(w)) cScore += 1;
-      });
-      return sScore > cScore ? 'symptom' : 'condition';
-    }
-
-    function guessCluster(text) {
-      const clusters = BASE_SYSTEMS[currentSys].clusters.filter(c => c !== 'All');
-      const lower = text.toLowerCase();
-      let best = clusters[0] || 'Custom', bestScore = 0;
-      clusters.forEach(c => {
-        const words = c.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2);
-        let score = 0;
-        words.forEach(w => { if (lower.includes(w)) score++; });
-        if (score > bestScore) { bestScore = score; best = c; }
-      });
-      return best;
-    }
-
-    function extractExplicitFields(lines) {
-      const fields = {};
-      const keyMap = {
-        title: 'title', node: 'title', topic: 'title',
-        type: 'type',
-        cluster: 'cluster', group: 'cluster',
-        connector: 'connector', hook: 'connector',
-        chain: 'chain', mechanism: 'chain',
-        pearl: 'pearl', note: 'pearl', doc: 'pearl',
-        patho: 'patho', pathology: 'patho',
-        micro: 'micro', microbiology: 'micro',
-        pharm: 'pharm', pharmacology: 'pharm',
-        links: 'links', related: 'links', connect: 'links'
-      };
-      const bodyLines = [];
-      for (const rawLine of lines) {
-        const cleaned = stripLinePrefix(rawLine);
-        const m = cleaned.match(/^(title|node|topic|type|cluster|group|connector|hook|chain|mechanism|pearl|note|patho|pathology|micro|microbiology|pharm|pharmacology|links|related|connect)\s*:\s*(.+)$/i);
-        if (m) {
-          const canon = keyMap[m[1].toLowerCase()];
-          if (canon && !fields[canon]) fields[canon] = m[2].trim();
-          else if (canon === 'links' && fields.links) fields.links += ', ' + m[2].trim();
-          else bodyLines.push(cleaned);
-        } else {
-          bodyLines.push(cleaned);
-        }
-      }
-      return { fields, bodyLines };
-    }
-
-    function parseTextToNodePreview() {
-      const raw = document.getElementById('pdf-raw-text').value.trim();
-      if (!raw) { showToast('Upload a PDF or paste text first'); return; }
-
-      const rawLines = raw.split(/\n+/).map(l => l.trim()).filter(l => l.length > 2);
-      const { fields, bodyLines } = extractExplicitFields(rawLines);
-      const cleanBodyLines = bodyLines.filter(l => l.length > 2 && !/^\|?[\s:-]+\|[\s|:-]+$/.test(l));
-      const bodyText = cleanBodyLines.join('\n');
-      const sentences = cleanBodyLines
-        .flatMap(l => l.split(/(?<=[.!?])\s+/))
-        .map(s => stripLinePrefix(s))
-        .filter(s => s.length > 8);
-
-      // 1. Title (explicit label > clean first line > filename)
-      let title = (fields.title || (cleanBodyLines[0] && cleanBodyLines[0].length <= 64 ? cleanBodyLines[0] : (lastPDFFileName || sentences[0] || 'New Node')))
-        .replace(/[:.;-]+$/, '').trim().slice(0, 60);
-
-      // 2. Type (explicit label > title-weighted heuristic excluding Links/Related)
-      let nodeType = 'condition';
-      if (fields.type && /symptom|sign/i.test(fields.type)) nodeType = 'symptom';
-      else if (fields.type && /condition|disease|syndrome/i.test(fields.type)) nodeType = 'condition';
-      else nodeType = guessNodeType(bodyText || raw, title);
-
-      // 3. Cluster (explicit label > best match in active system)
-      const clusterSet = new Set(BASE_SYSTEMS[currentSys].clusters.filter(c => c !== 'All'));
-      const existing = getSysNodes();
-      existing.forEach(n => { if (n.cluster) clusterSet.add(n.cluster); });
-      let cluster = guessCluster(fields.cluster || (title + ' ' + bodyText));
-      if (fields.cluster) {
-        const exact = Array.from(clusterSet).find(c => c.toLowerCase() === fields.cluster.toLowerCase());
-        cluster = exact || fields.cluster.slice(0, 40);
-      }
-
-      // 4. Causal chain (explicit label > arrow line > first body sentence)
-      const arrowLine = cleanBodyLines.find(l => /→|->|=>|\bleads to\b|\bcauses\b/i.test(l));
-      let chain = (fields.chain || arrowLine || sentences[1] || sentences[0] || `${title} → Clinical feature → Management`).slice(0, 140);
-
-      // 5. High-yield Pearl (explicit label > highest-density sentence excluding title/chain)
-      let pearl = fields.pearl || '';
-      if (!pearl) {
-        const pearlMarkers = /\b(doc|drug of choice|gold std|gold standard|classic|hallmark|avoid|contraindicated|fatal|first-line|most common|most specific|mmhg|mg|mcg|inr|%|<|>)\b/i;
-        const candidates = sentences.filter(s => s !== title && s !== arrowLine);
-        const scored = (candidates.length ? candidates : sentences).map(s => ({
-          s,
-          score: (pearlMarkers.test(s) ? 3 : 0) + (/\d/.test(s) ? 1 : 0) + (s.length >= 25 && s.length <= 220 ? 1 : 0)
-        }));
-        scored.sort((a, b) => b.score - a.score);
-        pearl = (scored[0]?.s || cleanBodyLines.slice(1, 3).join(' ') || bodyText || raw).slice(0, 320);
-      } else {
-        pearl = pearl.slice(0, 320);
-      }
-
-      // 6. 4-word BTR connector (explicit label > concise phrase from chain/pearl/title)
-      let connector = fields.connector || '';
-      if (!connector) {
-        const connectorSrc = (fields.chain || arrowLine || pearl || title)
-          .replace(/[|•]/g, ' ')
-          .replace(/[^A-Za-z0-9\s>%<-]/g, ' ')
-          .replace(/->/g, ' ')
-          .trim();
-        connector = connectorSrc.split(/\s+/).filter(Boolean).slice(0, 4).join(' ') || 'PDF high-yield pearl';
-      } else {
-        connector = connector.slice(0, 48);
-      }
-
-      // 7. Auto-match existing nodes (prioritize explicit Links/Related text first)
-      const linkSearchText = (fields.links ? fields.links + ' ' + bodyText : bodyText || raw).toLowerCase();
-      const explicitLinksLower = (fields.links || '').toLowerCase();
-      const matches = [];
-      existing.forEach(n => {
-        const clean = n.label.toLowerCase().replace(/\([^)]*\)/g, '').trim();
-        if (clean === title.toLowerCase()) return;
-        const terms = clean.split(/[\s/,-]+/).filter(w => w.length >= 4 && !['acute', 'chronic', 'syndrome', 'disease', 'pain', 'sign', 'left', 'right'].includes(w));
-        let hits = 0;
-        if (explicitLinksLower && clean.length >= 4 && explicitLinksLower.includes(clean)) hits += 6;
-        else if (clean.length >= 4 && linkSearchText.includes(clean)) hits += 3;
-        terms.forEach(w => { if (linkSearchText.includes(w)) hits++; });
-        if (hits >= 2 || (hits === 1 && clean.length >= 4 && linkSearchText.includes(clean))) {
-          matches.push({ node: n, hits });
-        }
-      });
-      matches.sort((a, b) => b.hits - a.hits);
-      const topMatches = matches.slice(0, 4).map(m => m.node);
-
-      // Populate preview fields
-      document.getElementById('pn-cluster-list').innerHTML = Array.from(clusterSet).map(c => `<option value="${escapeHTML(c)}"></option>`).join('');
-      document.getElementById('pn-type').value = nodeType;
-      document.getElementById('pn-cluster').value = cluster;
-      document.getElementById('pn-label').value = title;
-      document.getElementById('pn-connector').value = connector;
-      document.getElementById('pn-chain').value = chain;
-      document.getElementById('pn-pearl').value = pearl;
-      document.getElementById('pn-patho').value = fields.patho || '';
-      document.getElementById('pn-micro').value = fields.micro || '';
-      document.getElementById('pn-pharm').value = fields.pharm || '';
-
-      const linksBox = document.getElementById('pn-links');
-      if (topMatches.length) {
-        linksBox.innerHTML = topMatches.map(n => `
-          <label class="pdf-link-opt">
-            <input type="checkbox" class="pn-link-chk" value="${n.id}" checked />
-            <span>${escapeHTML(n.label)}</span>
-          </label>`).join('');
-      } else if (selectedNodeId && nodeDomMap.has(selectedNodeId)) {
-        const sel = nodeDomMap.get(selectedNodeId).node;
-        linksBox.innerHTML = `
-          <label class="pdf-link-opt">
-            <input type="checkbox" class="pn-link-chk" value="${sel.id}" checked />
-            <span>${escapeHTML(sel.label)} (selected)</span>
-          </label>`;
-      } else {
-        linksBox.innerHTML = `<span class="pdf-note">No automatic matches found — you can wire links later with 🔗.</span>`;
-      }
-
-      document.getElementById('pdf-preview').classList.add('visible');
-    }
-
-    function clearPDFPreview() {
-      document.getElementById('pdf-preview').classList.remove('visible');
-    }
-
-    function commitPDFNode() {
-      const label = document.getElementById('pn-label').value.trim();
-      if (!label) { showToast('Enter a node title first'); return; }
-      const newId = `PDF_${Date.now()}`;
-      const newNode = {
-        id: newId,
-        label: label.slice(0, 60),
-        type: document.getElementById('pn-type').value === 'symptom' ? 'symptom' : 'condition',
-        cluster: document.getElementById('pn-cluster').value.trim() || BASE_SYSTEMS[currentSys].clusters[1] || 'Custom',
-        connector: document.getElementById('pn-connector').value.trim().slice(0, 48) || 'PDF pearl',
-        chain: document.getElementById('pn-chain').value.trim() || 'Extracted from PDF',
-        pearl: document.getElementById('pn-pearl').value.trim() || 'Added from uploaded PDF.',
-        integration: {
-          patho: (document.getElementById('pn-patho')?.value || '').trim(),
-          micro: (document.getElementById('pn-micro')?.value || '').trim(),
-          pharm: (document.getElementById('pn-pharm')?.value || '').trim()
-        },
-        isCustom: true,
-        sourcePDF: true
-      };
-
-      const validIds = new Set(getSysNodes().map(n => n.id));
-      const newLinks = [];
-      document.querySelectorAll('.pn-link-chk:checked').forEach(chk => {
-        if (validIds.has(chk.value)) {
-          newLinks.push({ source: newId, target: chk.value, label: 'From PDF', isTrap: false });
-        }
-      });
-
-      userState.customNodes[currentSys].push(newNode);
-      userState.customLinks[currentSys].push(...newLinks);
-      persistState();
-
-      lastUndoAction = { type: 'add_node', sys: currentSys, nodeId: newId, label: newNode.label };
-      document.getElementById('pdf-raw-text').value = '';
-      clearPDFPreview();
-      activeCluster = 'All';
-      renderClusterBar();
-      buildGraph();
-      renderChecklistAndAccordions();
-      selectNode(newId, true, true, false);
-      showToast(`Added "${newNode.label}" (${newLinks.length} links)`, true);
-    }
-
     function undoLastAction() {
       if (!lastUndoAction) return;
       const action = lastUndoAction;
@@ -4106,19 +3640,6 @@
         selectNode(selectedNodeId, false, false, false);
       }
       showToast(`Undid "${label}"`);
-    }
-
-    // Drag & drop support on the PDF dropzone
-    const dz = document.getElementById('pdf-dropzone');
-    if (dz) {
-      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
-      dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
-      dz.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dz.classList.remove('dragover');
-        const file = e.dataTransfer?.files?.[0];
-        if (file) processUploadedFile(file);
-      });
     }
 
     // =========================================================================
@@ -5399,6 +4920,8 @@
   </script>
 
   <!-- v5.0 MODULAR ZERO-BUILD OFFLINE SCRIPTS (NO type="module" FOR file:// COMPAT) -->
+  <script src="./nodes_bank.js"></script>
+  <script src="./algorithms_bank.js"></script>
   <script src="./storage.js"></script>
   <script src="./fsrs.js"></script>
   <script src="./prompts.js"></script>

@@ -173,59 +173,8 @@ Generate a complete 6-stage clinical algorithm JSON (schemaType: "INICET_ALGORIT
   }
 
   function openAddNodeOrAlgoModal() {
-    _queuedAlgoFiles = [];
-    const subjOpts = INICET_SUBJECTS.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
-    AppModal.open({
-      title: '+ Add Node / Algorithm (v5.0)',
-      size: 'lg',
-      body: `
-        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" style="min-height:40px;font-size:11px;" onclick="copyNodePromptV5()">📋 Copy Node Prompt (10-Point Checked)</button>
-            <button type="button" class="btn btn-add" style="min-height:40px;font-size:11px;" onclick="copyAlgoPromptV5()">📋 Copy Algorithm Prompt (12-Point Checked)</button>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn" style="min-height:38px;font-size:11px;" onclick="AppModal.close(); openAddNodeModal('create')">Manual Node</button>
-            <button type="button" class="btn" style="min-height:38px;font-size:11px;" onclick="AppModal.close(); openAddNodeModal('wire')">Wire Link</button>
-            <button type="button" class="btn" style="min-height:38px;font-size:11px;" onclick="AppModal.close(); openCleanDuplicatesModal()">🧹 Clean Duplicates</button>
-          </div>
-        </div>
-        <div class="form-grid">
-          <div class="form-group">
-            <label>Batch File Name</label>
-            <input id="ai-batch-file" class="form-control" type="text" placeholder="Auto-filled from uploaded file(s)" value="Imported_Batch.json" />
-          </div>
-          <div class="form-group">
-            <label>Subject (19 INI-CET Subjects)</label>
-            <select id="ai-batch-subj" class="form-control">${subjOpts}</select>
-          </div>
-        </div>
-
-        <label id="algo-json-dropzone" class="pdf-dropzone" for="algo-json-file-input"
-          ondragover="event.preventDefault(); this.style.borderColor='#38bdf8';"
-          ondragleave="this.style.borderColor='';"
-          ondrop="event.preventDefault(); this.style.borderColor=''; handleAlgoFilesDrop(event);">
-          <span class="pdf-dropzone-main">📂 Upload .JSON Algorithm / Node File(s)</span>
-          <span class="pdf-dropzone-sub">Tap to browse Apple Files / drag &amp; drop one or multiple .json files (iPadOS Safari safe)</span>
-          <input id="algo-json-file-input" type="file" accept=".json,application/json" multiple style="display:none;" onchange="handleAlgoFilesSelected(this.files)" />
-        </label>
-
-        <div id="algo-file-list" style="display:none;flex-direction:column;gap:5px;"></div>
-        <span id="ai-json-summary" class="dryrun-pill">Select .json file(s) above to preview schema counts</span>
-        <div id="ai-audit-strip" class="audit-strip" style="display:none;"></div>
-
-        <details style="margin-top:4px;border:1px solid var(--border-subtle);border-radius:10px;padding:8px 10px;background:rgba(2,6,23,0.45);">
-          <summary style="cursor:pointer;font-size:11.5px;font-weight:700;color:var(--text-muted);">Paste raw JSON instead (optional fallback)</summary>
-          <div class="form-group" style="margin-top:8px;">
-            <textarea id="ai-json-input" class="form-control" rows="6" placeholder='{"schemaType":"INICET_ALGORITHMS_V5","batchId":"b1","algorithms":[...]}' oninput="previewAIJSONBatch()"></textarea>
-          </div>
-        </details>
-      `,
-      actions: [
-        { label: 'Cancel', onClick: () => AppModal.close() },
-        { label: '✓ Import', cls: 'btn-emerald', onClick: () => commitAIJSONBatch() }
-      ]
-    });
+    if (typeof switchSideTab === 'function') switchSideTab('pdf');
+    if (typeof showToast === 'function') showToast('JSON uploaders removed — use nodes_bank.js / algorithms_bank.js or Prompt Copiers.');
   }
 
   function handleAlgoFilesDrop(ev) {

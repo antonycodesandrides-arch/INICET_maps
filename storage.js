@@ -688,6 +688,75 @@
     } catch (e) { console.warn('Migration notice:', e); }
   }
 
+  async function syncCodeBanksToState() {
+    const trashIds = new Set();
+    V5State.trashBin.forEach(it => {
+      (it.payload?.nodes || []).forEach(n => n?.id && trashIds.add(`N::${n.id}`));
+      (it.payload?.algorithms || []).forEach(a => a?.pathwayId && trashIds.add(`A::${a.pathwayId}`));
+    });
+    const sysList = typeof ALL_SYS_KEYS !== 'undefined' ? ALL_SYS_KEYS : ['CVS', 'RS', 'CNS', 'GI', 'RENAL'];
+    const bankNodes = Array.isArray(global.BUILTIN_NODES_V5) ? global.BUILTIN_NODES_V5 : [];
+    const bankAlgos = Array.isArray(global.BUILTIN_ALGORITHMS_V5) ? global.BUILTIN_ALGORITHMS_V5 : [];
+    const addedNodesBySys = {};
+    let changed = false;
+
+    for (const rawNode of bankNodes) {
+      if (!rawNode || !rawNode.id || !rawNode.label) continue;
+      if (trashIds.has(`N::${rawNode.id}`)) continue;
+      const sk = sysList.includes(rawNode.sysKey) ? rawNode.sysKey : (typeof currentSys !== 'undefined' ? currentSys : 'CVS');
+      const nodeRec = { ...rawNode, sysKey: sk, isBuiltinBank: true, isCustom: rawNode.isCustom !== false };
+      if (!V5State.nodes.some(x => x.id === nodeRec.id)) {
+        await AppStorage.saveNode(nodeRec);
+        changed = true;
+      }
+      if (typeof userState !== 'undefined') {
+        if (!userState.customNodes[sk]) userState.customNodes[sk] = [];
+        if (!userState.customNodes[sk].some(x => x.id === nodeRec.id)) {
+          userState.customNodes[sk].push(nodeRec);
+          (addedNodesBySys[sk] = addedNodesBySys[sk] || []).push(nodeRec);
+          changed = true;
+        }
+      }
+    }
+
+    if (typeof global.autoWireImportedLinks === 'function') {
+      Object.entries(addedNodesBySys).forEach(([sk, nodes]) => {
+        global.autoWireImportedLinks(nodes, [], sk);
+      });
+    }
+
+    for (const rawAlgo of bankAlgos) {
+      if (!rawAlgo || !rawAlgo.pathwayId) continue;
+      if (trashIds.has(`A::${rawAlgo.pathwayId}`)) continue;
+      const sk = sysList.includes(rawAlgo.sysKey) ? rawAlgo.sysKey : (typeof currentSys !== 'undefined' ? currentSys : 'CVS');
+      const algoRec = normalizeAlgorithmV5({
+        ...rawAlgo,
+        sysKey: sk,
+        kind: rawAlgo.kind || 'algorithm',
+        isBuiltinBank: true,
+        isCustom: rawAlgo.isCustom !== false
+      });
+      if (!V5State.algorithms.some(x => x.pathwayId === algoRec.pathwayId)) {
+        await AppStorage.saveAlgorithm(algoRec);
+        changed = true;
+      }
+      if (typeof userState !== 'undefined') {
+        if (!userState.customPathways[sk]) userState.customPathways[sk] = [];
+        if (!userState.customPathways[sk].some(x => x.pathwayId === algoRec.pathwayId)) {
+          userState.customPathways[sk].push(algoRec);
+          changed = true;
+        }
+      }
+      if (typeof global.registerAlgorithmSubCards === 'function') {
+        await global.registerAlgorithmSubCards(algoRec);
+      }
+    }
+
+    if (changed && typeof persistState === 'function') persistState();
+    return changed;
+  }
+  global.syncCodeBanksToState = syncCodeBanksToState;
+
   async function hydrateV5FromIDB() {
     await AppStorage.init();
     await migrateLegacyToIDB();
@@ -700,6 +769,7 @@
     cards.forEach(c => { if (c && c.cardId) V5State.fsrsCards[c.cardId] = c; });
     V5State.trashBin = await AppStorage.getAll('trash_bin');
     await AppStorage.purgeExpiredTrash();
+    await syncCodeBanksToState();
     updateTrashBadge();
     if (typeof updateDueBadge === 'function') updateDueBadge();
   }
