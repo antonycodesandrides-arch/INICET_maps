@@ -442,7 +442,7 @@
     html += `
       <div class="fsrs-timeline-card">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-          <strong style="font-size:11.5px;color:#c7d2fe;">📈 FSRS-5 Repetition Pattern Timeline (90% Retention)</strong>
+          <strong style="font-size:11.5px;color:#c7d2fe;">📈 FSRS-6 Repetition Pattern Timeline (90% Retention)</strong>
           ${compInfo.label ? `<span class="comp-badge ${compInfo.status === 'needs_revision' ? 'overdue' : compInfo.status}">${escapeHTML(compInfo.label)}</span>` : `<span class="comp-badge" style="border:1px solid var(--border-strong);color:var(--text-muted);">Uncompleted</span>`}
         </div>
         <div class="fsrs-tl-row">

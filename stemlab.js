@@ -38,7 +38,7 @@ REASONING RULES:
    - IMAGE_BASED_QUESTION: { "keyVisualSign": "", "pairedStemClue": "", "lookAlikeExcluded": "" }
    - ALL_EXCEPT_OR_ONELINER: { "sharedTrueRule": "", "oddOutlier": "" }
    - CLINICAL_VIGNETTE_NEXT_STEP: null
-8. Keep every card 100% atomic and self-contained (zero references to other questions) so it schedules cleanly in FSRS-5.
+8. Keep every card 100% atomic and self-contained (zero references to other questions) so it schedules cleanly in FSRS-6.
 
 JSON SCHEMA:
 {

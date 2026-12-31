@@ -1,6 +1,6 @@
 /* =========================================================================
    INI-CET Master Clinical Web v5.0 — fsrs.js
-   Unified Pure-JS FSRS-5 Engine (Nodes + Algorithm Steps),
+   Unified Pure-JS FSRS-6 Engine (Nodes + Algorithm Steps + StemLab),
    Active Recall Node Grading, SVG FSRS Ring Colors,
    Two-Stage Completion Decay Machine & Global Due FSRS Drill
    ========================================================================= */
@@ -9,10 +9,11 @@
   'use strict';
 
   const FSRS_W = [
-    0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046,
-    1.54575, 0.1192, 1.01925, 1.9395, 0.11, 0.29605, 2.2698, 0.2315,
-    2.9898, 0.51655, 0.6621
+    0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194,
+    0.001, 1.8722, 0.1666, 0.796, 1.4835, 0.0614, 0.2629,
+    1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542
   ];
+  const INICET_EXAM_DATE_MS = Date.parse('2027-05-22T23:59:59+05:30');
 
   const ALGO_SUB_TYPES = ['decision', 'stem_decode', 'mimickers_bridges', 'labs', 'trajectory'];
 
@@ -48,49 +49,74 @@
 
   function scheduleFSRS(card, rating, now = Date.now()) {
     const c = { ...(card || createDefaultFSRSCard('temp', now)) };
-    const r = Math.max(1, Math.min(4, Number(rating) || 3));
+    const r = Math.max(1, Math.min(4, Math.round(Number(rating) || 3)));
     const requestRetention = 0.90;
-    const FACTOR = 19 / 81;
-    const DECAY = -0.5;
-    let S = c.stability || 0;
-    let D = c.difficulty || 5;
-    let reps = c.reps || 0;
-    let lapses = c.lapses || 0;
+    const DECAY = -FSRS_W[20];
+    const FACTOR = Math.pow(0.9, 1 / DECAY) - 1;
+    let S = Number.isFinite(c.stability) ? Math.max(0, c.stability) : 0;
+    let D = Number.isFinite(c.difficulty) ? Math.max(1, Math.min(10, c.difficulty)) : 5;
+    let reps = Number.isFinite(c.reps) ? c.reps : 0;
+    let lapses = Number.isFinite(c.lapses) ? c.lapses : 0;
     let intervalDays;
 
-    if (reps === 0) {
-      S = FSRS_W[r - 1];
+    const invInterval = (ret, stab) => (Math.max(0.1, stab) / FACTOR) * (Math.pow(ret, 1 / DECAY) - 1);
+
+    if (reps === 0 || S <= 0) {
+      S = Math.max(0.1, FSRS_W[r - 1]);
       D = Math.max(1, Math.min(10, FSRS_W[4] - Math.exp(FSRS_W[5] * (r - 1)) + 1));
       reps = 1;
-      if (r === 1) { lapses++; intervalDays = 0.007; } // ~10 min
+      if (r === 1) { lapses++; intervalDays = 0.007; } // 10 min relearn
       else if (r === 2) intervalDays = Math.max(0.5, S * 0.6);
       else if (r === 3) intervalDays = Math.max(1, Math.round(S));
       else intervalDays = Math.max(4, Math.round(S));
     } else {
       const elapsedDays = Math.max(0, (now - (c.lastReview || now)) / 86400000);
-      const R = Math.pow(1 + FACTOR * (elapsedDays / Math.max(0.1, S)), DECAY);
+      const R = Math.pow(1 + (FACTOR * elapsedDays) / Math.max(0.1, S), DECAY);
       D = Math.max(1, Math.min(10, D - FSRS_W[6] * (r - 3)));
       if (r === 1) {
         lapses++;
         S = Math.max(
-          0.4,
+          0.1,
           FSRS_W[11] * Math.pow(D, -FSRS_W[12]) * (Math.pow(S + 1, FSRS_W[13]) - 1) * Math.exp(FSRS_W[14] * (1 - R))
         );
-        intervalDays = 0.007;
+        intervalDays = 0.007; // 10 min relearn
+      } else if (elapsedDays < 1) {
+        // FSRS-6 same-day / short-term stability update
+        S = Math.max(
+          0.1,
+          S * Math.exp(FSRS_W[17] * (r - 3 + FSRS_W[18])) * Math.pow(Math.max(0.1, S), -FSRS_W[19])
+        );
+        intervalDays = Math.max(1, Math.round(invInterval(requestRetention, S)));
+        if (r === 2) intervalDays = Math.max(1, Math.round(intervalDays * 0.8));
+        if (r === 4) intervalDays = Math.max(intervalDays + 1, Math.round(intervalDays * 1.3));
       } else {
         const hardPen = r === 2 ? FSRS_W[15] : 1;
         const easyBon = r === 4 ? FSRS_W[16] : 1;
-        S = S * (
-          1 + Math.exp(FSRS_W[8]) * (11 - D) *
-          Math.pow(Math.max(0.1, S), -FSRS_W[9]) *
-          (Math.exp((1 - R) * FSRS_W[10]) - 1) *
-          hardPen * easyBon
+        S = Math.max(
+          0.1,
+          S * (
+            1 + Math.exp(FSRS_W[8]) * (11 - D) *
+            Math.pow(Math.max(0.1, S), -FSRS_W[9]) *
+            (Math.exp((1 - R) * FSRS_W[10]) - 1) *
+            hardPen * easyBon
+          )
         );
-        intervalDays = Math.max(1, Math.round((S / FACTOR) * (Math.pow(requestRetention, 1 / DECAY) - 1)));
+        intervalDays = Math.max(1, Math.round(invInterval(requestRetention, S)));
         if (r === 2) intervalDays = Math.max(1, Math.round(intervalDays * 0.8));
         if (r === 4) intervalDays = Math.max(intervalDays + 1, Math.round(intervalDays * 1.3));
       }
       reps++;
+    }
+
+    if (!Number.isFinite(S) || S <= 0) S = 0.1;
+    if (!Number.isFinite(D)) D = 5;
+    if (!Number.isFinite(intervalDays) || intervalDays < 0.007) intervalDays = 0.007;
+
+    let due = now + intervalDays * 86400000;
+    // Cap max review interval so no card schedules past INI-CET exam date (2027-05-22)
+    if (now < INICET_EXAM_DATE_MS && due > INICET_EXAM_DATE_MS) {
+      due = INICET_EXAM_DATE_MS;
+      intervalDays = Math.max(0.007, Number(((due - now) / 86400000).toFixed(3)));
     }
 
     return {
@@ -102,7 +128,7 @@
       lastReview: now,
       lastRating: r,
       intervalDays,
-      due: now + intervalDays * 86400000
+      due
     };
   }
 
@@ -281,7 +307,7 @@
     const p1 = scheduleFSRS(card, 1), p2 = scheduleFSRS(card, 2), p3 = scheduleFSRS(card, 3), p4 = scheduleFSRS(card, 4);
     host.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
-        <span style="font-size:10.5px;font-weight:900;color:#c7d2fe;text-transform:uppercase;letter-spacing:0.04em;">🧠 FSRS-5 Node Recall</span>
+        <span style="font-size:10.5px;font-weight:900;color:#c7d2fe;text-transform:uppercase;letter-spacing:0.04em;">🧠 FSRS-6 Node Recall</span>
         ${missedBadge}
       </div>
       ${shouldHide
@@ -511,6 +537,7 @@
 
   // Expose globally
   global.FSRS_W = FSRS_W;
+  global.INICET_EXAM_DATE_MS = INICET_EXAM_DATE_MS;
   global.ALGO_SUB_TYPES = ALGO_SUB_TYPES;
   global.algoCardId = algoCardId;
   global.algoSubCardId = algoSubCardId;
